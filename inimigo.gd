@@ -25,7 +25,7 @@ var _spawn_captured: bool = false
 func _ready() -> void:
 	detection_area.body_entered.connect(_on_body_entered)
 	detection_area.body_exited.connect(_on_body_exited)
-	
+	health_component.died.connect(_on_died)
 
 func _physics_process(delta: float) -> void:
 	apply_gravity(delta)
@@ -64,11 +64,6 @@ func _chase_target(delta: float) -> void:
 		return
 
 	nav_agent.target_position = target.global_position
-	nav_agent.target_position = target.global_position
-	print("Path size: ", nav_agent.get_current_navigation_path().size(),
-	" | Nav finished: ", nav_agent.is_navigation_finished(),
-	" | Agent pos: ", global_position,
-	" | Next point: ", nav_agent.get_next_path_position())
 	_move_along_path(chase_speed)
 
 func _try_attack(delta: float) -> void:

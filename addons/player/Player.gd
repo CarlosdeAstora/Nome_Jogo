@@ -12,7 +12,6 @@ signal stamina_full
 
 @onready var hud: CanvasLayer = $HUD
 @onready var health_bar: HealthBar = $HUD/HealthBarContainer/HealthBar
-@onready var damage_trail_bar: ProgressBar = $HUD/HealthBarContainer/DamageTrail
 @onready var stamina_bar: ProgressBar = $HUD/StaminaBar
 
 var stamina: float = max_stamina:
@@ -27,17 +26,6 @@ var stamina: float = max_stamina:
 
 var _time_since_last_use: float = 0.0
 var _is_draining: bool = false
-
-func _on_health_changed(current: int, max: int) -> void:
-	health_bar.max_value = max
-	health_bar.value = current
-	
-	damage_trail_bar.max_value = max
-	var tween := create_tween()
-	tween.tween_property(damage_trail_bar, "value", current, 0.5).set_delay(0.2)
-
-
-
 
 func _on_stamina_changed(current: int, max: int) -> void:
 	stamina_bar.max_value = max
@@ -129,7 +117,7 @@ func _ready() -> void:
 	look_rotation.y = rotation.y
 	look_rotation.x = head.rotation.x
 	health_bar.bind_to(health_component)
-	health_component.set_Health(100) ##deve dar set_Health pra cada entidade (inimigos, bosses)
+	health_component.died.connect(_on_died)
 	stamina = max_stamina
 	stamina_changed.connect(_on_stamina_changed)
 	$HUD/StaminaBar.value = stamina
@@ -200,10 +188,20 @@ func _physics_process(delta: float) -> void:
 			velocity.z = move_toward(velocity.z, 0, move_speed)
 	else:
 		velocity.x = 0
-		velocity.y = 0
+		velocity.z = 0
 	
 	# Use velocity to actually move
 	move_and_slide()
+
+
+func _on_died() -> void:
+	die()
+
+func die() -> void:
+	# Sobrescreve Personagem.die(): o Player não deve sumir da cena (queue_free).
+	can_move = false
+	can_jump = false
+	print("Player morreu")   #insira aqui a animação de morte / tela de game over
 
 
 ## Rotate us to look around.
@@ -263,4 +261,3 @@ func check_input_mappings():
 	if can_freefly and not InputMap.has_action(input_freefly):
 		push_error("Freefly disabled. No InputAction found for input_freefly: " + input_freefly)
 		can_freefly = false
-		

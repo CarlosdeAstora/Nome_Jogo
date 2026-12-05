@@ -20,18 +20,16 @@ func _process(delta: float) -> void:
 			_bodies_inside[body] = 0.0
 			_deal_damage(body)
 
-# damage_cube.gd
 func _on_body_entered(body: Node3D) -> void:
-	print("Script anexado: ", body.get_script())
 	if not body.has_method("take_damage"):
 		return
+
+	# dano imediato ao entrar (uma única vez)
 	_deal_damage(body)
-	
-	if damage_once:
-		_deal_damage(body)
-	else:
+
+	# se não for "dano só na entrada", continua causando dano pelo _process
+	if not damage_once:
 		_bodies_inside[body] = 0.0
-		_deal_damage(body)  # já causa dano imediato ao entrar, e continua no _process
 
 func _on_body_exited(body: Node3D) -> void:
 	_bodies_inside.erase(body)
