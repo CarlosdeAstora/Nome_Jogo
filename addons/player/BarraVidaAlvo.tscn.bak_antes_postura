@@ -1,0 +1,65 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/player/barra_vida_alvo.gd" id="1_barra"]
+[ext_resource type="Script" uid="uid://b15hvvhxlwqxe" path="res://addons/health_bar.gd" id="2_vida"]
+
+[sub_resource type="StyleBoxFlat" id="Fundo"]
+bg_color = Color(0.04, 0.04, 0.04, 0.85)
+
+[sub_resource type="StyleBoxFlat" id="Rastro"]
+bg_color = Color(0.85, 0.7, 0.25, 1)
+
+[sub_resource type="StyleBoxEmpty" id="Vazio"]
+
+[sub_resource type="StyleBoxFlat" id="Vida"]
+bg_color = Color(0.65, 0.06, 0.06, 1)
+
+[node name="BarraVidaAlvo" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1_barra")
+
+[node name="Barra" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 0
+offset_right = 50.0
+offset_bottom = 3.0
+mouse_filter = 2
+
+[node name="DamageTrail" type="ProgressBar" parent="Barra"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/background = SubResource("Fundo")
+theme_override_styles/fill = SubResource("Rastro")
+show_percentage = false
+
+[node name="HealthBar" type="ProgressBar" parent="Barra"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/background = SubResource("Vazio")
+theme_override_styles/fill = SubResource("Vida")
+step = 1.0
+show_percentage = false
+script = ExtResource("2_vida")
+
+[node name="Marcador" type="ColorRect" parent="."]
+layout_mode = 0
+offset_right = 3.0
+offset_bottom = 3.0
+mouse_filter = 2
+color = Color(1, 1, 1, 0.7)

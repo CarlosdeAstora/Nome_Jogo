@@ -14,6 +14,9 @@ extends ProgressBar
 var _health_component: HealthComponent
 
 func bind_to(health_component: HealthComponent) -> void:
+	# Permite trocar de dono (ex.: barra do alvo travado): solta o anterior antes.
+	if _health_component and _health_component.health_changed.is_connected(_on_health_changed):
+		_health_component.health_changed.disconnect(_on_health_changed)
 	_health_component = health_component
 	max_value = health_component.max_health
 	value = health_component.health

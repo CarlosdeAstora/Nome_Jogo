@@ -1,0 +1,7 @@
+[gd_scene format=3 uid="uid://ca2rw80fnjv6l"]
+
+[ext_resource type="PackedScene" uid="uid://bq1tvmtptw7ya" path="res://Personagens/Protagonista/Cavaleiro/cavaleiro.glb" id="1_2wa0q"]
+
+[node name="Cavaleiro" type="Node3D" unique_id=712531141]
+
+[node name="Modelo" parent="." unique_id=1976904891 instance=ExtResource("1_2wa0q")]

@@ -6,6 +6,7 @@
 [ext_resource type="Texture2D" uid="uid://dibdgyxjojbm1" path="res://icon.svg" id="3_h2yge"]
 [ext_resource type="Script" uid="uid://crfvxn7ybboab" path="res://inimigo.gd" id="4_1bvp3"]
 [ext_resource type="Script" uid="uid://dbaisx4wb54hq" path="res://health_component.gd" id="5_lquwl"]
+[ext_resource type="Script" path="res://hurtbox.gd" id="6_hurtbox"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_0xm2m"]
 sky_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
@@ -156,7 +157,7 @@ platform_floor_layers = 4294967041
 platform_wall_layers = 1
 script = ExtResource("4_1bvp3")
 detection_radius = 40.0
-chase_speed = 30.0
+chase_speed = 3.5
 attack_cooldown = 5.0
 leash_range = 400.0
 
@@ -183,8 +184,104 @@ collision_mask = 2
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.774292, -0.4139099)
 shape = SubResource("SphereShape3D_wt34f")
 
+[node name="Hurtbox" type="Area3D" parent="Inimigo"]
+collision_layer = 8
+collision_mask = 0
+monitoring = false
+script = ExtResource("6_hurtbox")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Inimigo/Hurtbox"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+shape = SubResource("CapsuleShape3D_u0ya7")
+
+[node name="Inimigo2" type="CharacterBody3D" parent="." groups=["enemy"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -219.5, 6, 137.5)
+platform_floor_layers = 4294967041
+platform_wall_layers = 1
+script = ExtResource("4_1bvp3")
+detection_radius = 40.0
+chase_speed = 3.5
+attack_cooldown = 5.0
+leash_range = 400.0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Inimigo2" groups=["enemy"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+shape = SubResource("CapsuleShape3D_u0ya7")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Inimigo2" groups=["enemy"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+mesh = SubResource("CapsuleMesh_u0ya7")
+surface_material_override/0 = SubResource("StandardMaterial3D_dtglo")
+
+[node name="NavigationAgent3D" type="NavigationAgent3D" parent="Inimigo2" groups=["enemy"]]
+
+[node name="health_component" type="Node" parent="Inimigo2"]
+script = ExtResource("5_lquwl")
+
+[node name="Area3D" type="Area3D" parent="Inimigo2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 8.650761, 0.41030884)
+collision_layer = 3
+collision_mask = 2
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Inimigo2/Area3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.774292, -0.4139099)
+shape = SubResource("SphereShape3D_wt34f")
+
+[node name="Hurtbox" type="Area3D" parent="Inimigo2"]
+collision_layer = 8
+collision_mask = 0
+monitoring = false
+script = ExtResource("6_hurtbox")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Inimigo2/Hurtbox"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+shape = SubResource("CapsuleShape3D_u0ya7")
+
+[node name="Inimigo3" type="CharacterBody3D" parent="." groups=["enemy"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -209, 6, 136.5)
+platform_floor_layers = 4294967041
+platform_wall_layers = 1
+script = ExtResource("4_1bvp3")
+detection_radius = 40.0
+chase_speed = 3.5
+attack_cooldown = 5.0
+leash_range = 400.0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Inimigo3" groups=["enemy"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+shape = SubResource("CapsuleShape3D_u0ya7")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Inimigo3" groups=["enemy"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+mesh = SubResource("CapsuleMesh_u0ya7")
+surface_material_override/0 = SubResource("StandardMaterial3D_dtglo")
+
+[node name="NavigationAgent3D" type="NavigationAgent3D" parent="Inimigo3" groups=["enemy"]]
+
+[node name="health_component" type="Node" parent="Inimigo3"]
+script = ExtResource("5_lquwl")
+
+[node name="Area3D" type="Area3D" parent="Inimigo3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 8.650761, 0.41030884)
+collision_layer = 3
+collision_mask = 2
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Inimigo3/Area3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.774292, -0.4139099)
+shape = SubResource("SphereShape3D_wt34f")
+
+[node name="Hurtbox" type="Area3D" parent="Inimigo3"]
+collision_layer = 8
+collision_mask = 0
+monitoring = false
+script = ExtResource("6_hurtbox")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Inimigo3/Hurtbox"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+shape = SubResource("CapsuleShape3D_u0ya7")
+
 [node name="Player" parent="." unique_id=352861391 groups=["player"] instance=ExtResource("1_ig7tw")]
-transform = Transform3D(1.8, 0, 0, 0, 1.8, 0, 0, 0, 1.8, -214.14136, 7.964615, 144.65115)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -214.14136, 7.964615, 144.65115)
 platform_floor_layers = 4294967043
 platform_wall_layers = 3
 input_left = "move_left"

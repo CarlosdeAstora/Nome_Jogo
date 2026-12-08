@@ -1,0 +1,515 @@
+# Player.gd
+# Controle em terceira pessoa no estilo soulslike:
+# a câmera orbita livre com o mouse e o cavaleiro vira o corpo na direção em que anda.
+class_name Player
+extends Personagem
+
+signal stamina_changed(atual: float, maxima: float)
+signal stamina_depleted
+signal stamina_full
+
+## Velocidade (m/s) em que cada animação foi gravada, medida pelo deslocamento do quadril.
+## O BlendSpace1D "Locomocao" do AnimationTree usa estes mesmos valores como pontos.
+const VEL_ANIM_ANDAR := 1.06
+const VEL_ANIM_CORRER := 4.18
+
+## Animações de locomoção. As do Mixamo andam para a frente sozinhas (não são "in place");
+## no _ready o deslocamento do quadril é removido para que só o código mova o personagem.
+const ANIMS_LOCOMOCAO: Array[StringName] = [
+	&"idle_cavaleiro/Animation",
+	&"andar_cavaleiro/Animation",
+	&"correr_cavaleiro/Animation",
+]
+const TRILHA_QUADRIL := ^"%GeneralSkeleton:Hips"
+
+const PARAM_BLEND := &"parameters/Locomocao/blend/blend_position"
+const PARAM_ESCALA := &"parameters/Locomocao/velocidade/scale"
+const PARAM_PLAYBACK := &"parameters/playback"
+const ESTADO_ROLAMENTO := &"Rolamento"
+const ESTADO_ROLAMENTO_2 := &"Rolamento2"
+
+## Combo de ataque fraco: estados do AnimationTree e clipes, na ordem dos golpes.
+## Depois do último golpe o combo recomeça no primeiro.
+const ESTADOS_ATAQUE: Array[StringName] = [&"Ataque1", &"Ataque2", &"Ataque3", &"Ataque4"]
+const ANIMS_ATAQUE: Array[StringName] = [
+	&"ataque1_cavaleiro/Animation",
+	&"ataque2_cavaleiro/Animation",
+	&"ataque3_cavaleiro/Animation",
+	&"ataque4_cavaleiro/Animation",
+]
+## Nos golpes o avanço do corpo está no osso Root (root motion); o código lê e aplica.
+const TRILHA_RAIZ := ^"%GeneralSkeleton:Root"
+
+## Perfil de velocidade do rolamento (fração da duração): velocidade cheia até
+## ROLAMENTO_FREIA_INICIO e parada total em ROLAMENTO_FREIA_FIM (quando ele se levanta).
+const ROLAMENTO_FREIA_INICIO := 0.5
+const ROLAMENTO_FREIA_FIM := 0.75
+
+@export_group("Movimento")
+## Velocidade normal (WASD ou analógico inteiro). Toca só a corrida, no ritmo
+## run_speed / VEL_ANIM_CORRER (3.0 → 0,72×), para os pés casarem com o chão.
+@export var run_speed: float = 3.0
+## Caminhada: Alt + WASD ou analógico pouco inclinado.
+@export var walk_speed: float = 1.1
+## Velocidade segurando o botão de correr (gasta stamina).
+@export var sprint_speed: float = 5.8
+## Abaixo desta inclinação do analógico (0 a 1) o personagem anda em vez de correr.
+@export_range(0.0, 1.0) var walk_threshold: float = 0.5
+@export var acceleration: float = 18.0
+@export var deceleration: float = 24.0
+## Fração do controle de movimento que sobra no ar.
+@export_range(0.0, 1.0) var air_control: float = 0.3
+## Rapidez com que o modelo gira para a direção do movimento.
+@export var turn_speed: float = 12.0
+@export var jump_velocity: float = 6.0
+
+@export_group("Rolamento")
+## Distância percorrida em um rolamento (m).
+@export var roll_distance: float = 3.0
+## Duração total do rolamento (s), incluindo levantar. A animação é esticada para caber.
+@export var roll_duration: float = 1.1
+@export var roll_stamina_cost: float = 20.0
+## A partir desta fração da duração o rolamento pode ser cancelado por outro (fase de levantar).
+@export_range(0.0, 1.0) var roll_cancel_from: float = 0.7
+## Por quanto tempo (s) um Espaço apertado antes da hora fica guardado esperando a liberação.
+@export var roll_buffer: float = 0.2
+## Janela de invulnerabilidade (i-frames), em segundos desde o início do rolamento.
+@export var roll_iframe_start: float = 0.05
+@export var roll_iframe_end: float = 0.55
+
+@export_group("Ataque")
+## Stamina gasta por golpe do combo (golpes 1 a 4).
+@export var attack_stamina_costs: Array[float] = [12.0, 12.0, 14.0, 22.0]
+## A partir de quantos segundos de cada golpe o próximo pode começar (logo depois do impacto).
+@export var attack_chain_from: Array[float] = [0.5, 0.48, 0.5, 1.0]
+## A partir de quantos segundos de cada golpe o rolamento pode cancelar a recuperação.
+@export var attack_roll_cancel_from: Array[float] = [0.55, 0.52, 0.55, 1.0]
+## Por quanto tempo (s) um clique antes da hora fica guardado esperando a janela do próximo golpe.
+@export var attack_buffer: float = 0.4
+## Dano de cada golpe do combo (golpes 1 a 4). Os quadros em que a lâmina acerta ficam nos clipes
+## (faixa de método que chama ativar_hitbox / desativar_hitbox).
+@export var attack_damages: Array[int] = [15, 15, 18, 30]
+
+@export_group("Stamina")
+@export var max_stamina: float = 100.0
+## Stamina recuperada por segundo.
+@export var regen_rate: float = 20.0
+## Segundos sem gastar stamina antes de começar a recuperar.
+@export var regen_delay: float = 1.0
+## Stamina gasta por segundo correndo.
+@export var sprint_drain: float = 25.0
+
+@export_group("Câmera")
+@export var mouse_sensitivity: float = 0.0025
+@export var pitch_min_deg: float = -60.0
+@export var pitch_max_deg: float = 35.0
+
+@export_group("Comandos")
+@export var input_left: StringName = &"move_left"
+@export var input_right: StringName = &"move_right"
+@export var input_forward: StringName = &"move_up"
+@export var input_back: StringName = &"move_down"
+@export var input_jump: StringName = &"jump"
+@export var input_sprint: StringName = &"sprint"
+## Segurar para andar devagar no teclado (no controle, basta inclinar pouco o analógico).
+@export var input_walk: StringName = &"andar"
+@export var input_attack: StringName = &"ataque_fraco"
+
+@onready var health_bar: HealthBar = $HUD/HealthBarContainer/HealthBar
+@onready var stamina_bar: ProgressBar = $HUD/StaminaBar
+@onready var modelo: Node3D = $Cavaleiro
+@onready var anim_player: AnimationPlayer = $Cavaleiro/AnimationPlayer
+@onready var anim_tree: AnimationTree = $Cavaleiro/AnimationPlayer/AnimationTree
+@onready var esqueleto: Skeleton3D = $Cavaleiro/Cavaleiro_Rig/GeneralSkeleton
+@onready var hitbox_espada: Hitbox = $Cavaleiro/Cavaleiro_Rig/GeneralSkeleton/BoneAttachment3D/Espada/Hitbox
+@onready var camera_pivot: Node3D = $CameraPivot
+@onready var spring_arm: SpringArm3D = $CameraPivot/SpringArm3D
+@onready var anim_playback: AnimationNodeStateMachinePlayback = anim_tree.get(PARAM_PLAYBACK)
+## Modificadores que prendem a mão esquerda no cabo; soltos durante o rolamento.
+@onready var maos_na_espada: Array[SkeletonModifier3D] = [
+	$Cavaleiro/Cavaleiro_Rig/GeneralSkeleton/IK_MaoEsquerda,
+	$Cavaleiro/Cavaleiro_Rig/GeneralSkeleton/RotacaoMaoEsquerda]
+
+## true durante os i-frames do rolamento: take_damage é ignorado.
+var invulneravel: bool = false
+var _rolando: bool = false
+var _tempo_rolamento: float = 0.0
+var _direcao_rolamento: Vector3 = Vector3.ZERO
+## Tempo restante do comando de rolamento guardado (buffer); 0 = nenhum.
+var _rolamento_pedido: float = 0.0
+
+## Golpe atual do combo (0 a 3) e se está atacando.
+var _atacando: bool = false
+var _golpe: int = 0
+var _tempo_ataque: float = 0.0
+## Tempo restante do clique de ataque guardado (buffer); 0 = nenhum.
+var _ataque_pedido: float = 0.0
+## Cópias originais dos clipes de ataque (com o avanço do Root), para ler o root motion.
+var _raiz_ataques: Array[Animation] = []
+
+var stamina: float = 0.0:
+	set(value):
+		var anterior := stamina
+		stamina = clampf(value, 0.0, max_stamina)
+		stamina_changed.emit(stamina, max_stamina)
+		if stamina <= 0.0 and anterior > 0.0:
+			stamina_depleted.emit()
+		elif stamina >= max_stamina and anterior < max_stamina:
+			stamina_full.emit()
+
+var _tempo_sem_gastar: float = 0.0
+var _gastou_neste_quadro: bool = false
+
+
+func _ready() -> void:
+	_verificar_comandos()
+	health_bar.bind_to(health_component)
+	health_component.died.connect(die)
+	stamina_changed.connect(_on_stamina_changed)
+	stamina = max_stamina
+	spring_arm.add_excluded_object(get_rid())
+	# O AnimationTree pode ficar desligado no editor (para prévia no AnimationPlayer); no jogo sempre liga.
+	anim_tree.active = true
+	for nome in ANIMS_LOCOMOCAO:
+		_tornar_in_place(nome)
+	# A duração do rolamento vem do export; o nó da animação é esticado para combinar.
+	var no_rolamento := (anim_tree.tree_root as AnimationNodeStateMachine).get_node(ESTADO_ROLAMENTO)
+	(no_rolamento as AnimationNodeAnimation).timeline_length = roll_duration
+	for nome in ANIMS_ATAQUE:
+		_raiz_ataques.append(_extrair_root_motion(nome))
+	_capturar_mouse()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed:
+		_capturar_mouse()
+	elif event.is_action_pressed(&"ui_cancel"):
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	elif event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		camera_pivot.rotation.y -= event.relative.x * mouse_sensitivity
+		spring_arm.rotation.x = clampf(
+			spring_arm.rotation.x - event.relative.y * mouse_sensitivity,
+			deg_to_rad(pitch_min_deg), deg_to_rad(pitch_max_deg))
+
+
+func _process(delta: float) -> void:
+	# Recupera stamina depois de um tempo sem gastar.
+	if _gastou_neste_quadro:
+		_tempo_sem_gastar = 0.0
+	else:
+		_tempo_sem_gastar += delta
+		if _tempo_sem_gastar >= regen_delay and stamina < max_stamina:
+			stamina += regen_rate * delta
+	_gastou_neste_quadro = false
+
+
+func _physics_process(delta: float) -> void:
+	apply_gravity(delta, Input.is_action_pressed(input_jump))
+
+	# Direção relativa à câmera, no plano do chão.
+	var entrada := Vector2.ZERO
+	if can_move:
+		entrada = Input.get_vector(input_left, input_right, input_forward, input_back)
+	var forca := minf(entrada.length(), 1.0)
+	var direcao := Basis(Vector3.UP, camera_pivot.global_rotation.y) * Vector3(entrada.x, 0.0, entrada.y)
+	direcao = direcao.normalized()
+
+	_atualizar_maos_na_espada(delta)
+
+	# Espaço + direção = rolamento (guardado por roll_buffer s); espaço parado = pulo.
+	_rolamento_pedido = maxf(_rolamento_pedido - delta, 0.0)
+	if can_move and Input.is_action_just_pressed(input_jump):
+		if forca > 0.01:
+			_rolamento_pedido = roll_buffer
+		elif can_jump and is_on_floor() and not _rolando:
+			velocity.y = jump_velocity
+
+	var pode_rolar := (not _rolando or _tempo_rolamento >= roll_duration * roll_cancel_from) \
+		and (not _atacando or _tempo_ataque >= attack_roll_cancel_from[_golpe])
+	if _rolamento_pedido > 0.0 and forca > 0.01 and pode_rolar and is_on_floor():
+		if _iniciar_rolamento(direcao):
+			_rolamento_pedido = 0.0
+			_atacando = false
+			_ataque_pedido = 0.0
+			desativar_hitbox()  # rolou no meio do golpe: a lâmina para de acertar
+
+	# Clique = ataque (guardado por attack_buffer s até abrir a janela do próximo golpe).
+	_ataque_pedido = maxf(_ataque_pedido - delta, 0.0)
+	if can_move and Input.is_action_just_pressed(input_attack):
+		_ataque_pedido = attack_buffer
+	if _ataque_pedido > 0.0 and is_on_floor() and _pode_atacar():
+		if _iniciar_ataque(direcao, forca):
+			_ataque_pedido = 0.0
+
+	if _atacando:
+		_processar_ataque(delta)
+		return
+
+	if _rolando:
+		_processar_rolamento(delta)
+		return
+
+	var velocidade_alvo := 0.0
+	if forca > 0.01:
+		if Input.is_action_pressed(input_walk):
+			velocidade_alvo = walk_speed  # andar tem prioridade sobre o sprint (e não gasta stamina)
+		elif Input.is_action_pressed(input_sprint) and drain(delta, sprint_drain):
+			velocidade_alvo = sprint_speed
+		elif forca < walk_threshold:
+			velocidade_alvo = walk_speed
+		else:
+			velocidade_alvo = run_speed
+
+	var horizontal := Vector3(velocity.x, 0.0, velocity.z)
+	var taxa := acceleration if forca > 0.01 else deceleration
+	if not is_on_floor():
+		taxa *= air_control
+	horizontal = horizontal.move_toward(direcao * velocidade_alvo, taxa * delta)
+	velocity.x = horizontal.x
+	velocity.z = horizontal.z
+
+	move_and_slide()
+	_girar_modelo(direcao, delta)
+	_atualizar_animacao()
+
+
+## Vira o modelo suavemente para a direção do movimento.
+func _girar_modelo(direcao: Vector3, delta: float) -> void:
+	if direcao.length_squared() < 0.001:
+		return
+	var alvo := atan2(direcao.x, direcao.z)  # o modelo olha para +Z
+	var peso := 1.0 - exp(-turn_speed * delta)
+	modelo.global_rotation.y = lerp_angle(modelo.global_rotation.y, alvo, peso)
+
+
+# --- Rolamento -------------------------------------------------------------
+
+## Começa um rolamento na direção dada. Precisa de alguma stamina (como em Dark Souls,
+## pode rolar com pouca e a barra vai a zero). Retorna false se não deu para rolar.
+func _iniciar_rolamento(direcao: Vector3) -> bool:
+	if stamina <= 0.0:
+		return false
+	stamina -= roll_stamina_cost
+	_tempo_sem_gastar = 0.0
+	_gastou_neste_quadro = true
+	_rolando = true
+	_tempo_rolamento = 0.0
+	_direcao_rolamento = direcao
+	modelo.global_rotation.y = atan2(direcao.x, direcao.z)  # vira na hora, sem suavizar
+	# Dois estados com a mesma animação se alternam, para emendar rolamentos com mistura
+	# (o StateMachine não aceita transição de um estado para ele mesmo).
+	var proximo := ESTADO_ROLAMENTO_2 if anim_playback.get_current_node() == ESTADO_ROLAMENTO \
+		else ESTADO_ROLAMENTO
+	anim_playback.travel(proximo)
+	return true
+
+
+func _processar_rolamento(delta: float) -> void:
+	_tempo_rolamento += delta
+	var fracao := _tempo_rolamento / roll_duration
+	invulneravel = _tempo_rolamento >= roll_iframe_start and _tempo_rolamento <= roll_iframe_end
+
+	# Velocidade constante e depois freia; a área sob a curva dá exatamente roll_distance.
+	var area := ROLAMENTO_FREIA_INICIO + (ROLAMENTO_FREIA_FIM - ROLAMENTO_FREIA_INICIO) * 0.5
+	var vel_max := roll_distance / (roll_duration * area)
+	var vel := vel_max * (1.0 - smoothstep(ROLAMENTO_FREIA_INICIO, ROLAMENTO_FREIA_FIM, fracao))
+	velocity.x = _direcao_rolamento.x * vel
+	velocity.z = _direcao_rolamento.z * vel
+	move_and_slide()
+
+	if fracao >= 1.0:
+		_rolando = false
+		invulneravel = false
+
+
+# --- Ataque ----------------------------------------------------------------
+
+## Pode começar um golpe: parado/andando, no fim do rolamento ou na janela de emenda do combo.
+func _pode_atacar() -> bool:
+	if _rolando:
+		return _tempo_rolamento >= roll_duration * roll_cancel_from
+	if _atacando:
+		return _tempo_ataque >= attack_chain_from[_golpe]
+	return true
+
+
+## Começa o próximo golpe do combo (ou o primeiro, se não estava atacando).
+## Precisa de alguma stamina, como o rolamento. Retorna false se não deu para atacar.
+func _iniciar_ataque(direcao: Vector3, forca: float) -> bool:
+	if stamina <= 0.0:
+		return false
+	var proximo := (_golpe + 1) % ESTADOS_ATAQUE.size() if _atacando else 0
+	stamina -= attack_stamina_costs[proximo]
+	_tempo_sem_gastar = 0.0
+	_gastou_neste_quadro = true
+	_rolando = false
+	invulneravel = false
+	_atacando = true
+	_golpe = proximo
+	_tempo_ataque = 0.0
+	desativar_hitbox()  # garante que a janela do golpe anterior não vaze para este
+	# Como nos soulslike, cada golpe pode mirar para onde o analógico aponta ao começar.
+	if forca > 0.01:
+		modelo.global_rotation.y = atan2(direcao.x, direcao.z)
+	anim_playback.travel(ESTADOS_ATAQUE[_golpe])
+	return true
+
+
+## Move o personagem pelo avanço gravado no osso Root do golpe e termina o golpe no fim do clipe.
+func _processar_ataque(delta: float) -> void:
+	var anim := _raiz_ataques[_golpe]
+	var anterior := _tempo_ataque
+	# O relógio do golpe só corre quando a animação dele já está tocando (ex.: se o clique veio
+	# durante uma mistura, o StateMachine espera ela acabar); assim código e visual não se desencontram.
+	if anim_playback.get_current_node() == ESTADOS_ATAQUE[_golpe]:
+		_tempo_ataque = minf(_tempo_ataque + delta, anim.length)
+	var trilha := anim.find_track(TRILHA_RAIZ, Animation.TYPE_POSITION_3D)
+	var passo := Vector3.ZERO
+	if trilha != -1:
+		passo = anim.position_track_interpolate(trilha, _tempo_ataque) \
+			- anim.position_track_interpolate(trilha, anterior)
+	# O avanço está no espaço do esqueleto, que gira junto com o modelo.
+	passo = esqueleto.global_basis * passo
+	velocity.x = passo.x / delta
+	velocity.z = passo.z / delta
+	move_and_slide()
+	# A volta para a locomoção é comandada daqui, só no fim do clipe: se fosse automática ela começaria
+	# antes do fim (durante a mistura) e um clique nesse trecho fazia o próximo golpe dar um tranco.
+	if _tempo_ataque >= anim.length:
+		_atacando = false
+		desativar_hitbox()
+		anim_playback.travel(&"Locomocao")
+
+
+## Chamado pela faixa de método dos clipes de ataque no primeiro quadro em que a lâmina corta.
+func ativar_hitbox() -> void:
+	if _atacando:
+		hitbox_espada.ativar(attack_damages[_golpe])
+
+
+## Chamado pela faixa de método no fim do corte (e pelo código ao cancelar/terminar o golpe).
+func desativar_hitbox() -> void:
+	hitbox_espada.desativar()
+
+
+## Guarda uma cópia do clipe de ataque com o avanço do Root e deixa o clipe tocado "in place"
+## (só o código move o personagem, como na locomoção).
+func _extrair_root_motion(nome: StringName) -> Animation:
+	if not anim_player.has_animation(nome):
+		push_warning("Animação não encontrada: %s" % nome)
+		return Animation.new()
+	var anim := anim_player.get_animation(nome)
+	var original := anim.duplicate(true) as Animation
+	var trilha := anim.find_track(TRILHA_RAIZ, Animation.TYPE_POSITION_3D)
+	if trilha != -1 and anim.track_get_key_count(trilha) > 0:
+		var inicio: Vector3 = anim.track_get_key_value(trilha, 0)
+		for i in anim.track_get_key_count(trilha):
+			var p: Vector3 = anim.track_get_key_value(trilha, i)
+			anim.track_set_key_value(trilha, i, Vector3(inicio.x, p.y, inicio.z))
+	return original
+
+
+## Solta a mão esquerda da espada durante o rolamento e a devolve depois, sem estalo.
+func _atualizar_maos_na_espada(delta: float) -> void:
+	var alvo := 0.0 if _rolando else 1.0
+	for m in maos_na_espada:
+		m.influence = move_toward(m.influence, alvo, 6.0 * delta)
+
+
+func take_damage(amount: int) -> void:
+	if invulneravel:
+		return
+	super.take_damage(amount)
+
+
+## Mistura idle/andar/correr pela velocidade real e acelera a animação acima da corrida,
+## para os pés acompanharem o chão.
+func _atualizar_animacao() -> void:
+	var velocidade := Vector2(velocity.x, velocity.z).length()
+	var blend := velocidade
+	var escala := 1.0
+	if velocidade >= run_speed:
+		# Velocidade normal e sprint: só a corrida, no ritmo que casa com o chão
+		# (abaixo de 4.18 m/s ela fica mais lenta, acima acelera).
+		blend = VEL_ANIM_CORRER
+		escala = velocidade / VEL_ANIM_CORRER
+	elif velocidade > walk_speed and run_speed > walk_speed:
+		# Só durante a aceleração/frenagem entre caminhada e corrida: mistura as duas.
+		var t := (velocidade - walk_speed) / (run_speed - walk_speed)
+		blend = lerpf(VEL_ANIM_ANDAR, VEL_ANIM_CORRER, t)
+		escala = lerpf(walk_speed / VEL_ANIM_ANDAR, run_speed / VEL_ANIM_CORRER, t)
+	elif velocidade > VEL_ANIM_ANDAR:
+		blend = VEL_ANIM_ANDAR
+		escala = velocidade / VEL_ANIM_ANDAR
+	anim_tree.set(PARAM_BLEND, blend)
+	anim_tree.set(PARAM_ESCALA, escala)
+
+
+## Remove o avanço horizontal do quadril, mantendo o balanço do corpo.
+## Pode rodar mais de uma vez: na segunda o avanço já é zero.
+func _tornar_in_place(nome: StringName) -> void:
+	if not anim_player.has_animation(nome):
+		push_warning("Animação não encontrada: %s" % nome)
+		return
+	var anim := anim_player.get_animation(nome)
+	var trilha := anim.find_track(TRILHA_QUADRIL, Animation.TYPE_POSITION_3D)
+	if trilha == -1:
+		return
+	var total := anim.track_get_key_count(trilha)
+	if total < 2 or anim.length <= 0.0:
+		return
+	var inicio: Vector3 = anim.track_get_key_value(trilha, 0)
+	var avanco: Vector3 = anim.track_get_key_value(trilha, total - 1) - inicio
+	avanco.y = 0.0
+	for i in total:
+		var fracao := anim.track_get_key_time(trilha, i) / anim.length
+		var posicao: Vector3 = anim.track_get_key_value(trilha, i)
+		anim.track_set_key_value(trilha, i, posicao - avanco * fracao)
+
+
+# --- Stamina ---------------------------------------------------------------
+
+## Gasta stamina continuamente (por segundo). Retorna false se acabou.
+func drain(delta: float, rate: float) -> bool:
+	_gastou_neste_quadro = true
+	if stamina <= 0.0:
+		return false
+	stamina -= rate * delta
+	return true
+
+
+## Gasta uma quantidade fixa de uma vez (ataque, rolamento). Retorna false se não houver o bastante.
+func try_consume(amount: float) -> bool:
+	if stamina < amount:
+		return false
+	stamina -= amount
+	_tempo_sem_gastar = 0.0
+	return true
+
+
+func has_stamina(amount: float = 0.0) -> bool:
+	return stamina > amount
+
+
+func _on_stamina_changed(atual: float, maxima: float) -> void:
+	stamina_bar.max_value = maxima
+	stamina_bar.value = atual
+
+
+# --- Outros ----------------------------------------------------------------
+
+func die() -> void:
+	# Sobrescreve Personagem.die(): o Player não deve sumir da cena.
+	can_move = false
+	can_jump = false
+	print("Player morreu")  # aqui entra a animação de morte / tela de game over
+
+
+func _capturar_mouse() -> void:
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func _verificar_comandos() -> void:
+	for acao in [input_left, input_right, input_forward, input_back, input_jump, input_sprint, input_attack, input_walk]:
+		if not InputMap.has_action(acao):
+			push_error("Ação de comando não encontrada no Input Map: %s" % acao)

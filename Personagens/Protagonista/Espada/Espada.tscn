@@ -1,0 +1,13 @@
+[gd_scene format=3 uid="uid://dyyqt2ig0d2u1"]
+
+[ext_resource type="PackedScene" uid="uid://cufxtpcqfmosb" path="res://Personagens/Protagonista/Espada/espada.glb" id="1_k7wn0"]
+[ext_resource type="Material" path="res://Shaders/ps1_espada.tres" id="2_ps1"]
+
+[node name="Espada" type="Node3D" unique_id=1545951219]
+
+[node name="Modelo" parent="." unique_id=1346103599 instance=ExtResource("1_k7wn0")]
+
+[node name="Espada" parent="Modelo" index="0"]
+material_override = ExtResource("2_ps1")
+
+[editable path="Modelo"]
