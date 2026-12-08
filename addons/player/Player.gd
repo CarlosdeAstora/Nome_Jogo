@@ -177,6 +177,13 @@ const ROLAMENTO_FREIA_FIM := 0.75
 @export_group("Passos")
 ## Volume (dB) dos passos (os conjuntos já têm volumes relativos: lento < marcha < corrida).
 @export var volume_passos_db: float = 0.0
+## Volume (dB) da camada de armadura gravada (Audio/SFX/armadura), tocada junto com cada passo; soma-se a
+## volume_passos_db. Lento e marcha usam o chacoalho leve; corrida usa o forte.
+@export var volume_armadura_lento_db: float = -15.0
+@export var volume_armadura_marcha_db: float = -7.0
+@export var volume_armadura_corrida_db: float = -2.0
+## Volume (dB) do chacoalho da armadura ao começar um rolamento.
+@export var volume_rolamento_db: float = -2.0
 ## Velocidade (m/s) abaixo da qual o passo é do conjunto "lento" (Alt anda a 1.1) e acima da qual é "corrida".
 @export var passo_limite_lento: float = 1.25
 @export var passo_limite_corrida: float = 3.0
@@ -462,6 +469,8 @@ func _iniciar_rolamento(direcao: Vector3) -> bool:
 	var proximo := ESTADO_ROLAMENTO_2 if anim_playback.get_current_node() == ESTADO_ROLAMENTO \
 		else ESTADO_ROLAMENTO
 	anim_playback.travel(proximo)
+	SomEfeito.tocar(self, global_position + Vector3.UP * 0.6, SomEfeito.sorteio([SOM_ROLAMENTO], 1.04),
+		volume_rolamento_db)
 	return true
 
 
@@ -732,6 +741,9 @@ func _bloquear(dano: float) -> void:
 ## + passo_altura_pisar = pisou. Conjunto de som pela velocidade: lento / marcha / corrida.
 const CONJUNTOS_PASSOS: Array[StringName] = [&"lento", &"marcha", &"corrida"]
 var _sons_passos: Dictionary = {}
+## Camada de armadura (gravação do Carlos, recortada um chacoalho por passo): leve (lento/marcha), forte (corrida).
+var _sons_armadura: Dictionary = {}
+const SOM_ROLAMENTO: AudioStream = preload("res://Audio/SFX/armadura/rolamento_armadura.wav")
 var _ossos_pes: PackedInt32Array = []
 var _chao_pe: Array[float] = [INF, INF]
 var _pe_no_ar: Array[bool] = [false, false]
@@ -745,6 +757,11 @@ func _detectar_passos(delta: float) -> void:
 			for i in range(1, 7):
 				lista.append(load("res://Audio/SFX/passos/passo_%s_%d.wav" % [conjunto, i]))
 			_sons_passos[conjunto] = SomEfeito.sorteio(lista, 1.05)
+		for forca in [&"leve", &"forte"]:
+			var lista: Array[AudioStream] = []
+			for i in range(1, 9):
+				lista.append(load("res://Audio/SFX/armadura/armadura_%s_%d.wav" % [forca, i]))
+			_sons_armadura[forca] = SomEfeito.sorteio(lista, 1.05)
 	var vel := Vector2(velocity.x, velocity.z).length()
 	for i in 2:
 		var pe := esqueleto.global_transform * esqueleto.get_bone_global_pose(_ossos_pes[i]).origin
@@ -761,6 +778,10 @@ func _detectar_passos(delta: float) -> void:
 				elif vel > passo_limite_corrida:
 					conjunto = &"corrida"
 				SomEfeito.tocar(self, pe, _sons_passos[conjunto], volume_passos_db)
+				var vol_armadura: float = {&"lento": volume_armadura_lento_db, &"marcha": volume_armadura_marcha_db,
+					&"corrida": volume_armadura_corrida_db}[conjunto]
+				SomEfeito.tocar(self, pe, _sons_armadura[&"forte" if conjunto == &"corrida" else &"leve"],
+					volume_passos_db + vol_armadura)
 				passo_dado.emit(i, conjunto)
 
 
