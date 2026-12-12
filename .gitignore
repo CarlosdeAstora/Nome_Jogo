@@ -21,3 +21,8 @@ Thumbs.db
 
 # Editor-specific
 *.tmp
+# Build exportado (grande demais para o GitHub)
+GodsWrath.*
+
+# Notas locais do Claude Code
+CLAUDE.md
