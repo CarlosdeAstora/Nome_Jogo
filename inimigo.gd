@@ -2,16 +2,34 @@
 class_name Inimigo
 extends Personagem
 
-enum State { IDLE, CHASING, ATTACKING, RETURNING, ATORDOADO }
+enum State { IDLE, CHASING, ATTACKING, RETURNING, ATORDOADO, FLINCH }
 
 @export_group("IA")
 @export var detection_radius: float = 8.0
 @export var attack_radius: float = 1.5
 @export var chase_speed: float = 3.5         # m/s (o Player corre a 4.2)
-@export var attack_damage: float = 15.0
+@export var attack_damage: float = 15.0   # só no ataque antigo (sem `ataques`); os animados usam o dano de cada um
+## Intervalo mínimo (s) entre dois ataques quaisquer, contado do início do anterior. Cada ataque animado
+## ainda tem o seu cooldown interno (AtaqueInimigo.cooldown).
 @export var attack_cooldown: float = 1.2
 @export var leash_range: float = 15.0
 @export var deceleration: float = 20.0    # m/s² de frenagem ao entrar em IDLE
+
+@export_group("Animação")
+## AnimationPlayer do modelo. Vazio = inimigo sem animação (ex.: cápsula de teste).
+## Cada tipo de inimigo (cena própria) escolhe aqui os seus clipes.
+@export var anim_player: AnimationPlayer
+@export var anim_idle: StringName
+@export var anim_andar: StringName
+## Velocidade (m/s) em que o clipe de andar casa os pés com o chão; o ritmo acompanha a velocidade real.
+@export var anim_andar_velocidade: float = 1.0
+## Tempo (s) de mistura entre clipes.
+@export var anim_mistura: float = 0.25
+## Clipe do flinch (equilíbrio zerado). Só vale se o inimigo tiver um "equilibrio_component".
+@export var anim_flinch: StringName
+## Ataques animados deste inimigo (cada um com clipes, peso, cooldown interno, chance de combo e dano).
+## Vazio = ataque antigo (aviso por tempo, sem animação, dano attack_damage), como na cápsula de teste.
+@export var ataques: Array[AtaqueInimigo] = []
 
 @export_group("Lock-on")
 ## Altura (m acima da origem) da barra de vida flutuante quando este inimigo é travado.
@@ -30,12 +48,14 @@ enum State { IDLE, CHASING, ATTACKING, RETURNING, ATORDOADO }
 @export var postura_por_deflect: float = 2.0
 ## Segundos atordoado depois de ter a postura quebrada.
 @export var duracao_atordoado: float = 3.0
-## Multiplicador do primeiro golpe levado atordoado (o "crítico" provisório; encerra o atordoamento).
-## #insira aqui: ataque crítico com animação própria (item 6 do plano)
-@export var multiplicador_critico: float = 3.0
 
 var current_state: State = State.IDLE
+## true enquanto o Player executa o crítico neste inimigo: o atordoamento não acaba sozinho e ele fica parado.
+var _em_critico: bool = false
 var postura: PosturaComponent
+## Equilíbrio (poise). Sem o nó, este inimigo não sofre flinch.
+var equilibrio: EquilibrioComponent
+var _estado_antes_flinch: State = State.IDLE
 var _aviso_restante: float = -1.0   # < 0 = sem golpe sendo preparado
 var _atordoado_restante: float = 0.0
 var _estado_antes_atordoado: State = State.IDLE
@@ -44,6 +64,19 @@ var target: Node3D = null
 var _attack_timer: float = 0.0
 var _spawn_position: Vector3
 var _spawn_captured: bool = false
+var _ataque_atual: AtaqueInimigo = null
+var _golpe_atual: int = -1   # índice em _ataque_atual.clipes do golpe tocando; -1 = não está atacando
+var _cooldown_ataques: Array[float] = []   # restante (s) do cooldown interno de cada item de `ataques`
+## Hitboxes do inimigo (filhas em qualquer nível, ex.: nas mãos), pelo nome do nó. As faixas de método dos
+## clipes ligam uma delas com golpe_ativar("Nome") e desligam com golpe_desativar().
+var _hitboxes: Dictionary = {}
+## Avanço do corpo durante o golpe (m/s para a frente). Animado por uma faixa de valor do próprio clipe
+## (caminho "..:velocidade_golpe"), como o resto do frame data; 0 fora dos golpes.
+var velocidade_golpe: float = 0.0
+## Buffs (ex.: a bênção do Cultista de Baphomet, BencaoBaphomet): multiplicam o dano que este inimigo causa (golpes
+## e bolas de fogo) e o que recebe (golpes e crítico). 1 = sem buff.
+var multiplicador_dano_causado: float = 1.0
+var multiplicador_dano_recebido: float = 1.0
 
 @onready var detection_area: Area3D = $Area3D
 @onready var nav_agent: NavigationAgent3D = $NavigationAgent3D
@@ -58,7 +91,23 @@ func _ready() -> void:
 		postura.name = "postura_component"
 		add_child(postura)
 	postura.postura_quebrada.connect(_on_postura_quebrada)
+	equilibrio = get_node_or_null(^"equilibrio_component") as EquilibrioComponent
+	if anim_player and anim_player.has_animation(anim_flinch):
+		anim_player.get_animation(anim_flinch).loop_mode = Animation.LOOP_NONE
 	_criar_icone_atordoado()
+	# O raio da área de detecção segue o export (cópia do formato: cada instância pode ter o seu).
+	var forma := detection_area.get_node_or_null(^"CollisionShape3D") as CollisionShape3D
+	if forma and forma.shape is SphereShape3D:
+		forma.shape = forma.shape.duplicate()
+		(forma.shape as SphereShape3D).radius = detection_radius
+	for h in find_children("*", "Hitbox", true, false):
+		h.dono = self   # nunca acerta a própria hurtbox
+		_hitboxes[StringName(h.name)] = h
+	if anim_player:
+		anim_player.animation_finished.connect(_on_animacao_terminou)
+		for clipe in [anim_idle, anim_andar]:
+			if anim_player.has_animation(clipe):
+				anim_player.get_animation(clipe).loop_mode = Animation.LOOP_LINEAR
 
 func _physics_process(delta: float) -> void:
 	apply_gravity(delta)
@@ -67,6 +116,8 @@ func _physics_process(delta: float) -> void:
 		_spawn_position = global_position
 		_spawn_captured = true
 
+	if current_state == State.CHASING or current_state == State.ATTACKING:
+		_punir_cura()
 	match current_state:
 		State.IDLE:
 			velocity.x = move_toward(velocity.x, 0, deceleration * delta)
@@ -80,14 +131,41 @@ func _physics_process(delta: float) -> void:
 		State.ATORDOADO:
 			velocity.x = 0.0
 			velocity.z = 0.0
-			_atordoado_restante -= delta
-			if _atordoado_restante <= 0.0:
+			if not _em_critico:
+				_atordoado_restante -= delta
+			if _atordoado_restante <= 0.0 and not _em_critico:
 				_fim_atordoado()
+		State.FLINCH:
+			velocity.x = move_toward(velocity.x, 0, deceleration * delta)
+			velocity.z = move_toward(velocity.z, 0, deceleration * delta)
 	# Saiu do ataque no meio do aviso (alvo fugiu, morreu, etc.): o golpe é cancelado.
 	if current_state != State.ATTACKING and _aviso_restante >= 0.0:
 		_limpar_aviso()
+	if current_state != State.ATTACKING and _golpe_atual >= 0:
+		golpe_desativar()
+		velocidade_golpe = 0.0
+		_golpe_atual = -1
+		_ataque_atual = null
+	for i in _cooldown_ataques.size():
+		_cooldown_ataques[i] = maxf(_cooldown_ataques[i] - delta, 0.0)
 
 	move_and_slide()
+	_atualizar_animacao()
+
+
+## Idle parado, andar em movimento (ritmo pela velocidade real). Ataque, atordoado etc. entram aqui depois.
+func _atualizar_animacao() -> void:
+	if anim_player == null or _golpe_atual >= 0 or current_state == State.FLINCH:
+		return
+	var vel :=Vector2(velocity.x, velocity.z).length()
+	if vel > 0.1 and anim_andar != &"":
+		if anim_player.current_animation != anim_andar:
+			anim_player.play(anim_andar, anim_mistura)
+		anim_player.speed_scale = vel / maxf(anim_andar_velocidade, 0.01)
+	elif anim_idle != &"":
+		if anim_player.current_animation != anim_idle:
+			anim_player.play(anim_idle, anim_mistura)
+		anim_player.speed_scale = 1.0
 
 func _chase_target(delta: float) -> void:
 	if not target:
@@ -103,6 +181,8 @@ func _chase_target(delta: float) -> void:
 	var distance_to_target := global_position.distance_to(target.global_position)
 	if distance_to_target <= attack_radius:
 		current_state = State.ATTACKING
+		return
+	if _ataque_de_longe(delta, distance_to_target):
 		return
 
 	nav_agent.target_position = target.global_position
@@ -122,16 +202,21 @@ func _try_attack(delta: float) -> void:
 	var distance := global_position.distance_to(target.global_position)
 	velocity.x = 0
 	velocity.z = 0
+	if not ataques.is_empty():
+		_ataque_animado(delta, distance)
+		return
 	# Golpe já anunciado: termina mesmo que o alvo recue um pouco (dá para fugir rolando/saindo de alcance).
 	if _aviso_restante >= 0.0:
 		_aviso_restante -= delta
 		if _aviso_restante < 0.0:
 			_limpar_aviso()
+			tocar_swoosh(global_position + Vector3.UP * 1.2)
 			if distance <= attack_radius * 1.3:
+				var dano := int(round(attack_damage * multiplicador_dano_causado))
 				if target.has_method(&"receber_ataque"):
-					target.receber_ataque(int(attack_damage), self)
+					target.receber_ataque(dano, self)
 				elif target.has_method(&"take_damage"):
-					target.take_damage(int(attack_damage))
+					target.take_damage(dano)
 		return
 	if distance > attack_radius:
 		current_state = State.CHASING
@@ -159,6 +244,9 @@ func _on_body_entered(body: Node3D) -> void:
 		if current_state == State.ATORDOADO:
 			_estado_antes_atordoado = State.CHASING
 			return
+		if current_state == State.FLINCH:
+			_estado_antes_flinch = State.CHASING
+			return
 		current_state = State.CHASING
 
 func _move_along_path(speed: float) -> void:
@@ -179,6 +267,9 @@ func _on_body_exited(body: Node3D) -> void:
 		if current_state == State.ATORDOADO:
 			_estado_antes_atordoado = State.RETURNING
 			return
+		if current_state == State.FLINCH:
+			_estado_antes_flinch = State.RETURNING
+			return
 		current_state = State.RETURNING   # antes ia pra IDLE — agora tenta voltar ao spawn de verdade
 
 func _on_died() -> void:
@@ -188,14 +279,19 @@ func _on_died() -> void:
 ## Ao levar dano: pisca branco por um instante, para o golpe ficar visível.
 ## #insira aqui a animação de levar golpe / o som de impacto
 func take_damage(amount: int) -> void:
+	amount = int(round(amount * multiplicador_dano_recebido))
 	if current_state == State.ATORDOADO:
-		amount = int(round(amount * multiplicador_critico))
-		print("%s: golpe crítico!" % name)
+		# Golpe comum num atordoado: dano normal (sem bônus) e acorda ele. O dano do crítico vem por sofrer_critico.
 		super.take_damage(amount)
-		_fim_atordoado()
+		if not _em_critico:
+			_fim_atordoado()
 	else:
 		super.take_damage(amount)
 		postura.adicionar(amount * postura_por_dano)
+		# Postura quebrada (atordoado) tem prioridade sobre o flinch.
+		if equilibrio and current_state != State.ATORDOADO and health_component.get_Health() > 0 \
+				and equilibrio.levar_golpe():
+			_iniciar_flinch()
 	print("%s levou %d de dano (vida %d/%d, postura %d/%d)" % [name, amount, health_component.health,
 		health_component.max_health, postura.postura, postura.max_postura])
 	_piscar()
@@ -213,12 +309,52 @@ func sofrer_deflect(dano: float) -> void:
 func _on_postura_quebrada() -> void:
 	print("%s: postura quebrada!" % name)
 	_limpar_aviso()
-	if current_state != State.ATORDOADO:
+	if current_state == State.FLINCH:
+		# Quebrou a postura no meio do flinch: o atordoamento assume.
+		_estado_antes_atordoado = _estado_antes_flinch
+		if equilibrio:
+			equilibrio.restaurar()
+	elif current_state != State.ATORDOADO:
 		_estado_antes_atordoado = current_state
 	current_state = State.ATORDOADO
 	_atordoado_restante = duracao_atordoado
 	_icone_atordoado.visible = true
 	# #insira aqui: animação de atordoado e som de postura quebrada
+
+
+# --- Crítico (o Player executa num inimigo atordoado) -------------------------------------------------------------
+
+func pode_sofrer_critico() -> bool:
+	return current_state == State.ATORDOADO and not _em_critico and health_component.get_Health() > 0
+
+
+## Começo do crítico: congela o atordoamento até sofrer_critico (ou cancelar_critico).
+func iniciar_critico() -> void:
+	_em_critico = true
+	velocity = Vector3.ZERO
+
+
+## A lâmina entrou: sangue, sem dano ainda.
+## #insira aqui a animação de ser perfurado / o som
+func critico_perfurado(atacante: Node) -> void:
+	tocar_corte(atacante)
+	_piscar()
+
+
+## A lâmina foi arrancada: o dano do crítico (sem postura nem flinch) e o fim do atordoamento.
+func sofrer_critico(dano: int, atacante: Node) -> void:
+	_em_critico = false
+	print("%s: golpe crítico! (%d)" % [name, dano])
+	tocar_corte(atacante)
+	_piscar()
+	super.take_damage(int(round(dano * multiplicador_dano_recebido)))
+	if health_component.get_Health() > 0 and current_state == State.ATORDOADO:
+		_fim_atordoado()
+
+
+## O crítico foi interrompido antes de arrancar a lâmina: o atordoamento volta a correr.
+func cancelar_critico() -> void:
+	_em_critico = false
 
 
 func _fim_atordoado() -> void:
@@ -263,6 +399,200 @@ func _criar_icone_atordoado() -> void:
 	_icone_atordoado.position = Vector3.UP * (altura_barra_vida - 0.3)
 	_icone_atordoado.visible = false
 	add_child(_icone_atordoado)
+
+
+# --- Ataque animado (combo) -------------------------------------------------
+# O ritmo do golpe está nos clipes (faixas de método); aqui ficam só as regras.
+
+func _ataque_animado(delta: float, distance: float) -> void:
+	if _golpe_atual >= 0:
+		# Golpe em andamento: sem virar (dá para escapar rolando para o lado); o avanço vem do clipe.
+		var frente := -global_basis.z
+		velocity.x = frente.x * velocidade_golpe
+		velocity.z = frente.z * velocidade_golpe
+		return
+	if distance > attack_radius:
+		current_state = State.CHASING
+		return
+	look_at(Vector3(target.global_position.x, global_position.y, target.global_position.z))
+	_attack_timer -= delta
+	if _attack_timer <= 0.0:
+		var i := _escolher_ataque(distance)
+		if i < 0:
+			return   # todos em cooldown (ou fora do alcance): espera, encarando o alvo
+		_iniciar_ataque(i)
+
+
+func _iniciar_ataque(i: int) -> void:
+	_attack_timer = attack_cooldown
+	_cooldown_ataques[i] = ataques[i].cooldown
+	_ataque_atual = ataques[i]
+	_tocar_golpe(0)
+
+
+## Sorteio pelo peso entre os ataques fora do cooldown interno e com o alvo no alcance deles. -1 = nenhum.
+func _escolher_ataque(distancia: float) -> int:
+	_garantir_cooldowns()
+	var total := 0.0
+	for i in ataques.size():
+		if _disponivel(i, distancia):
+			total += ataques[i].peso
+	if total <= 0.0:
+		return -1
+	var sorteio := randf() * total
+	for i in ataques.size():
+		if _disponivel(i, distancia):
+			sorteio -= ataques[i].peso
+			if sorteio <= 0.0:
+				return i
+	return -1
+
+
+func _garantir_cooldowns() -> void:
+	if _cooldown_ataques.size() != ataques.size():
+		_cooldown_ataques.resize(ataques.size())
+		_cooldown_ataques.fill(0.0)
+
+
+func _disponivel(i: int, distancia: float) -> bool:
+	var a := ataques[i]
+	if a == null or a.clipes.is_empty() or a.peso <= 0.0 or _cooldown_ataques[i] > 0.0:
+		return false
+	return distancia >= a.alcance_min and distancia <= _alcance_max(a)
+
+
+func _alcance_max(a: AtaqueInimigo) -> float:
+	return a.alcance_max if a.alcance_max > 0.0 else attack_radius
+
+
+## Perseguindo: ataques de longe (alcance_min acima do attack_radius, ex.: bote) saem daqui.
+func _ataque_de_longe(delta: float, distancia: float) -> bool:
+	if anim_player == null or not ataques.any(func(a): return a and a.alcance_min > attack_radius):
+		return false   # sem ataque de longe: comportamento de antes (o intervalo só conta parado, atacando)
+	_attack_timer = maxf(_attack_timer - delta, 0.0)
+	if _attack_timer > 0.0:
+		return false
+	var i := _escolher_ataque(distancia)
+	if i < 0:
+		return false
+	_virar_e_atacar(i)
+	return true
+
+
+func _virar_e_atacar(i: int) -> void:
+	look_at(Vector3(target.global_position.x, global_position.y, target.global_position.z))
+	velocity.x = 0.0
+	velocity.z = 0.0
+	current_state = State.ATTACKING
+	_iniciar_ataque(i)
+
+
+## O alvo começou a conjurar a Cura: um ataque `pune_cura` fora do cooldown e com o alvo até o alcance_max dele
+## sai na hora (ignora o intervalo entre ataques e o alcance_min).
+func _punir_cura() -> void:
+	if _golpe_atual >= 0 or ataques.is_empty() or anim_player == null or not is_instance_valid(target) \
+			or not target.has_method(&"conjurando_cura") or not target.conjurando_cura():
+		return
+	_garantir_cooldowns()
+	var distancia := global_position.distance_to(target.global_position)
+	for i in ataques.size():
+		var a := ataques[i]
+		if a and a.pune_cura and not a.clipes.is_empty() and _cooldown_ataques[i] <= 0.0 \
+				and distancia <= _alcance_max(a):
+			_virar_e_atacar(i)
+			return
+
+
+func _tocar_golpe(i: int) -> void:
+	_golpe_atual = i
+	anim_player.speed_scale = 1.0
+	anim_player.play(_ataque_atual.clipes[i], 0.15)
+
+
+func _alvo_no_alcance() -> bool:
+	return target != null and is_instance_valid(target) \
+		and global_position.distance_to(target.global_position) <= attack_radius * 1.3
+
+
+## Faixa de método: começo do preparo do golpe. Só ataques ardilosos acendem o brilho laranja.
+func ataque_aviso() -> void:
+	if _golpe_atual >= 0 and _ataque_atual.ardiloso:
+		_iniciar_aviso()
+
+
+## Faixa de método: começa a janela de dano do golpe; liga a hitbox `nome` (ex.: "GarraDireita") com o dano
+## do ataque atual (× multiplicador: golpes mais fortes no mesmo ataque, ex.: overhead final do giratório).
+## Sem hitbox com esse nome (inimigo ainda sem hitbox), dá o dano por distância.
+func golpe_ativar(nome: StringName = &"", multiplicador: float = 1.0) -> void:
+	if _golpe_atual < 0:
+		return
+	var dano := int(round(_ataque_atual.dano * multiplicador * multiplicador_dano_causado))
+	var hitbox: Hitbox = _hitboxes.get(nome)
+	tocar_swoosh(hitbox.global_position if hitbox else global_position + Vector3.UP * 1.2)
+	if hitbox:
+		hitbox.ativar(dano)
+		return
+	_limpar_aviso()
+	if _alvo_no_alcance():
+		if target.has_method(&"receber_ataque"):
+			target.receber_ataque(dano, self)
+		elif target.has_method(&"take_damage"):
+			target.take_damage(dano)
+
+
+## Faixa de método: fim da janela de dano (desliga todas as hitboxes e o brilho do aviso).
+## Também chamada pelo código ao cancelar ou terminar o golpe.
+func golpe_desativar() -> void:
+	for h in _hitboxes.values():
+		h.desativar()
+	_limpar_aviso()
+
+
+## Faixa de método: fim do golpe; emenda o próximo clipe do ataque (com a chance_combo dele) se o alvo
+## ainda estiver perto.
+func ataque_emendar() -> void:
+	if _golpe_atual < 0 or _golpe_atual + 1 >= _ataque_atual.clipes.size():
+		return
+	if _alvo_no_alcance() and randf() < _ataque_atual.chance_combo:
+		look_at(Vector3(target.global_position.x, global_position.y, target.global_position.z))
+		_tocar_golpe(_golpe_atual + 1)
+
+
+## Equilíbrio zerou: interrompe o golpe (hitbox, bote, emenda) e toca o flinch, que não pode ser cancelado.
+func _iniciar_flinch() -> void:
+	if anim_player == null or not anim_player.has_animation(anim_flinch):
+		equilibrio.restaurar()   # sem clipe de flinch: não há o que tocar
+		return
+	golpe_desativar()
+	velocidade_golpe = 0.0
+	_golpe_atual = -1
+	_ataque_atual = null
+	_estado_antes_flinch = current_state
+	current_state = State.FLINCH
+	anim_player.speed_scale = 1.0
+	anim_player.play(anim_flinch, 0.05)
+	# #insira aqui o arquivo de áudio (grunhido / impacto do flinch)
+
+
+## Fim do clipe de flinch: equilíbrio cheio e volta ao que fazia (perseguir, se ainda tem alvo).
+func _fim_flinch() -> void:
+	if equilibrio:
+		equilibrio.restaurar()
+	if target and _estado_antes_flinch != State.RETURNING:
+		current_state = State.CHASING
+	else:
+		current_state = _estado_antes_flinch if _estado_antes_flinch != State.FLINCH else State.IDLE
+
+
+func _on_animacao_terminou(nome: StringName) -> void:
+	if current_state == State.FLINCH and nome == anim_flinch:
+		_fim_flinch()
+		return
+	if _golpe_atual >= 0 and nome == _ataque_atual.clipes[_golpe_atual]:
+		golpe_desativar()
+		velocidade_golpe = 0.0
+		_golpe_atual = -1
+		_ataque_atual = null
 
 
 # --- Aviso do golpe ---------------------------------------------------------

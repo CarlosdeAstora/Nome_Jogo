@@ -1,0 +1,158 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Personagens/Inimigos/CultistaBaphomet/cultista_baphomet.glb" id="1_modelo"]
+[ext_resource type="Material" path="res://Shaders/ps1_baphomet.tres" id="2_material"]
+[ext_resource type="PackedScene" path="res://Personagens/Inimigos/CultistaBaphomet/cajado_baphomet.glb" id="3_cajado"]
+[ext_resource type="PackedScene" path="res://Personagens/Inimigos/CultistaBaphomet/incensario_baphomet.glb" id="4_incensario"]
+[ext_resource type="Material" path="res://Shaders/ps1_armas_baphomet.tres" id="5_armas"]
+[ext_resource type="AnimationLibrary" path="res://Animations/Baphomet/idle_baphomet.glb" id="6_idle"]
+[ext_resource type="AnimationLibrary" path="res://Animations/Baphomet/andar_baphomet.glb" id="7_andar"]
+[ext_resource type="Script" path="res://Personagens/Inimigos/CultistaBaphomet/cultista_baphomet.gd" id="8_script"]
+[ext_resource type="Script" path="res://health_component.gd" id="9_vida"]
+[ext_resource type="Script" path="res://postura_component.gd" id="10_postura"]
+[ext_resource type="Script" path="res://hurtbox.gd" id="11_hurtbox"]
+[ext_resource type="AnimationLibrary" path="res://Personagens/Inimigos/CultistaBaphomet/golpes_baphomet.tres" id="12_golpes"]
+[ext_resource type="Script" path="res://ataque_inimigo.gd" id="13_ataque"]
+[ext_resource type="Script" path="res://hitbox.gd" id="14_hitbox"]
+[ext_resource type="Script" path="res://equilibrio_component.gd" id="15_equilibrio"]
+
+[sub_resource type="Resource" id="Ataque_Paulada"]
+script = ExtResource("13_ataque")
+nome = &"paulada"
+clipes = Array[StringName]([&"golpes/golpe"])
+peso = 1.0
+cooldown = 0.0
+chance_combo = 0.0
+dano = 15.0
+
+[sub_resource type="Resource" id="Ataque_Bola"]
+script = ExtResource("13_ataque")
+nome = &"bola"
+clipes = Array[StringName]([&"golpes/bola"])
+peso = 1.0
+cooldown = 7.0
+chance_combo = 0.0
+dano = 20.0
+alcance_min = 3.5
+alcance_max = 14.0
+
+[sub_resource type="Resource" id="Ataque_Bencao"]
+script = ExtResource("13_ataque")
+nome = &"bencao"
+clipes = Array[StringName]([&"golpes/bencao"])
+peso = 2.0
+cooldown = 25.0
+chance_combo = 0.0
+dano = 0.0
+alcance_min = 0.0
+alcance_max = 30.0
+
+[sub_resource type="SphereShape3D" id="Forma_Incenso"]
+radius = 0.14
+
+[sub_resource type="CapsuleShape3D" id="Forma_Corpo"]
+radius = 0.34
+height = 2.0
+
+[sub_resource type="SphereShape3D" id="Forma_Deteccao"]
+radius = 8.0
+
+[sub_resource type="CapsuleShape3D" id="Forma_Hurtbox"]
+radius = 0.37
+height = 2.0
+
+[node name="CultistaBaphomet" type="CharacterBody3D" groups=["enemy"] node_paths=PackedStringArray("anim_player")]
+platform_floor_layers = 4294967041
+platform_wall_layers = 1
+script = ExtResource("8_script")
+detection_radius = 12.0
+attack_radius = 2.0
+chase_speed = 1.1
+attack_damage = 0.0
+attack_cooldown = 2.5
+leash_range = 25.0
+anim_player = NodePath("Modelo/AnimationPlayer")
+anim_idle = &"idle_baphomet/Animation"
+anim_andar = &"andar_baphomet/Animation"
+anim_andar_velocidade = 1.107
+anim_flinch = &"golpes/flinch"
+ataques = Array[ExtResource("13_ataque")]([SubResource("Ataque_Paulada"), SubResource("Ataque_Bola"), SubResource("Ataque_Bencao")])
+altura_barra_vida = 2.45
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+shape = SubResource("Forma_Corpo")
+
+[node name="Modelo" parent="." instance=ExtResource("1_modelo")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)
+
+[node name="Baphomet_Malha" parent="Modelo/Baphomet_Rig/GeneralSkeleton" index="0"]
+surface_material_override/0 = ExtResource("2_material")
+
+[node name="MaoEsquerda" type="BoneAttachment3D" parent="Modelo/Baphomet_Rig/GeneralSkeleton"]
+bone_name = "LeftHand"
+
+[node name="Cajado" parent="Modelo/Baphomet_Rig/GeneralSkeleton/MaoEsquerda" instance=ExtResource("3_cajado")]
+transform = Transform3D(0, 0, -1, 1, 0, 0, 0, -1, 0, 0, 0.08, 0)
+
+[node name="Cajado_Baphomet" parent="Modelo/Baphomet_Rig/GeneralSkeleton/MaoEsquerda/Cajado" index="0"]
+surface_material_override/0 = ExtResource("5_armas")
+
+[node name="MaoDireita" type="BoneAttachment3D" parent="Modelo/Baphomet_Rig/GeneralSkeleton"]
+bone_name = "RightHand"
+
+[node name="Incensario" parent="Modelo/Baphomet_Rig/GeneralSkeleton/MaoDireita" instance=ExtResource("4_incensario")]
+transform = Transform3D(0, 0, 1, -1, 0, 0, 0, -1, 0, 0, 0.08, 0)
+
+[node name="Incensario_Baphomet" parent="Modelo/Baphomet_Rig/GeneralSkeleton/MaoDireita/Incensario" index="0"]
+surface_material_override/0 = ExtResource("5_armas")
+
+[node name="Incenso" type="Area3D" parent="Modelo/Baphomet_Rig/GeneralSkeleton/MaoDireita/Incensario"]
+collision_layer = 0
+collision_mask = 4
+monitorable = false
+monitoring = false
+script = ExtResource("14_hitbox")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Modelo/Baphomet_Rig/GeneralSkeleton/MaoDireita/Incensario/Incenso"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.41, 0)
+shape = SubResource("Forma_Incenso")
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="Modelo"]
+root_node = NodePath("..")
+libraries/idle_baphomet = ExtResource("6_idle")
+libraries/andar_baphomet = ExtResource("7_andar")
+libraries/golpes = ExtResource("12_golpes")
+autoplay = &"idle_baphomet/Animation"
+
+[node name="NavigationAgent3D" type="NavigationAgent3D" parent="."]
+
+[node name="health_component" type="Node" parent="."]
+script = ExtResource("9_vida")
+max_health = 130
+
+[node name="postura_component" type="Node" parent="."]
+script = ExtResource("10_postura")
+max_postura = 110.0
+
+[node name="equilibrio_component" type="Node" parent="."]
+script = ExtResource("15_equilibrio")
+maximo = 1
+
+[node name="Area3D" type="Area3D" parent="."]
+collision_layer = 3
+collision_mask = 2
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Area3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+shape = SubResource("Forma_Deteccao")
+
+[node name="Hurtbox" type="Area3D" parent="."]
+collision_layer = 8
+collision_mask = 0
+monitoring = false
+script = ExtResource("11_hurtbox")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Hurtbox"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+shape = SubResource("Forma_Hurtbox")

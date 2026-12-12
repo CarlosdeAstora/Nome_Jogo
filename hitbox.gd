@@ -5,6 +5,9 @@
 class_name Hitbox
 extends Area3D
 
+## Golpe aceito por uma hurtbox (alvo = dono dela). O Player usa para ganhar Fervor.
+signal acertou(alvo: Node)
+
 ## Quem está atacando: nunca acerta a própria hurtbox. Vazio = o pai.
 @export var dono: Node
 
@@ -36,4 +39,5 @@ func _on_area_entered(area: Area3D) -> void:
 	if hurtbox == null or hurtbox.dono == dono or hurtbox in _atingidos:
 		return
 	_atingidos.append(hurtbox)
-	hurtbox.receber_golpe(dano, self)
+	if hurtbox.receber_golpe(dano, self):
+		acertou.emit(hurtbox.dono)

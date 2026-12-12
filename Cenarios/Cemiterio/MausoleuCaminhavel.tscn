@@ -1,0 +1,66 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Cenarios/Cemiterio/modelos/mausoleu.glb" id="1_modelo"]
+
+[sub_resource type="BoxShape3D" id="Forma_Base"]
+size = Vector3(4.6, 0.5, 6.2)
+
+[sub_resource type="BoxShape3D" id="Forma_Corpo"]
+size = Vector3(4.2, 3.3, 5.6)
+
+[sub_resource type="ConvexPolygonShape3D" id="Forma_Telhado"]
+points = PackedVector3Array(-2.25, 3.8, -3.15, 2.25, 3.8, -3.15, 0, 5.0, -3.15, -2.25, 3.8, 2.55, 2.25, 3.8, 2.55, 0, 5.0, 2.55)
+
+[sub_resource type="ConvexPolygonShape3D" id="Forma_FrontaoFrente"]
+points = PackedVector3Array(-2.4, 3.72, 2.5, 2.4, 3.72, 2.5, 0, 5.12, 2.5, -2.4, 3.72, 2.75, 2.4, 3.72, 2.75, 0, 5.12, 2.75)
+
+[sub_resource type="ConvexPolygonShape3D" id="Forma_FrontaoFundo"]
+points = PackedVector3Array(-2.4, 3.72, -3.2, 2.4, 3.72, -3.2, 0, 5.12, -3.2, -2.4, 3.72, -2.9, 2.4, 3.72, -2.9, 0, 5.12, -2.9)
+
+[sub_resource type="BoxShape3D" id="Forma_Cruz"]
+size = Vector3(0.55, 1.0, 0.3)
+
+[sub_resource type="BoxShape3D" id="Forma_Rampa"]
+size = Vector3(2.4, 0.1, 0.943)
+
+[sub_resource type="BoxShape3D" id="Forma_Bloco"]
+size = Vector3(0.9, 1.06, 1.1)
+
+[node name="MausoleuCaminhavel" type="Node3D"]
+
+[node name="Modelo" parent="." instance=ExtResource("1_modelo")]
+
+[node name="Colisao" type="StaticBody3D" parent="."]
+
+[node name="Base" type="CollisionShape3D" parent="Colisao"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, -0.3)
+shape = SubResource("Forma_Base")
+
+[node name="Corpo" type="CollisionShape3D" parent="Colisao"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.15, -0.3)
+shape = SubResource("Forma_Corpo")
+
+[node name="Telhado" type="CollisionShape3D" parent="Colisao"]
+shape = SubResource("Forma_Telhado")
+
+[node name="FrontaoFrente" type="CollisionShape3D" parent="Colisao"]
+shape = SubResource("Forma_FrontaoFrente")
+
+[node name="FrontaoFundo" type="CollisionShape3D" parent="Colisao"]
+shape = SubResource("Forma_FrontaoFundo")
+
+[node name="Cruz" type="CollisionShape3D" parent="Colisao"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5.6, 2.62)
+shape = SubResource("Forma_Cruz")
+
+[node name="RampaDegraus" type="CollisionShape3D" parent="Colisao"]
+transform = Transform3D(1, 0, 0, 0, 0.848, -0.53, 0, 0.53, 0.848, 0, 0.2076, 3.1735)
+shape = SubResource("Forma_Rampa")
+
+[node name="BlocoE" type="CollisionShape3D" parent="Colisao"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.75, 0.53, 3.3)
+shape = SubResource("Forma_Bloco")
+
+[node name="BlocoD" type="CollisionShape3D" parent="Colisao"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.75, 0.53, 3.3)
+shape = SubResource("Forma_Bloco")

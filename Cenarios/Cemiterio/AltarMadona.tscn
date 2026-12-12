@@ -1,0 +1,72 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Cenarios/Cemiterio/altar_madona.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://Cenarios/Cemiterio/modelos/madona.glb" id="2_modelo"]
+[ext_resource type="Script" path="res://Personagens/Inimigos/CultistaMoloch/fogo_ventre.gd" id="3_fogo"]
+
+[sub_resource type="BoxShape3D" id="Forma_Degrau"]
+size = Vector3(1.6, 0.2, 1.6)
+
+[sub_resource type="BoxShape3D" id="Forma_Pedestal"]
+size = Vector3(1.35, 1.52, 1.35)
+
+[sub_resource type="BoxShape3D" id="Forma_Estatua"]
+size = Vector3(0.95, 2.6, 0.75)
+
+[sub_resource type="CylinderShape3D" id="Forma_Braseiro"]
+height = 1.0
+radius = 0.32
+
+[sub_resource type="SphereShape3D" id="Forma_Alcance"]
+radius = 2.0
+
+[node name="AltarMadona" type="Node3D"]
+script = ExtResource("1_script")
+
+[node name="Modelo" parent="." instance=ExtResource("2_modelo")]
+
+[node name="Colisao" type="StaticBody3D" parent="."]
+
+[node name="Degrau" type="CollisionShape3D" parent="Colisao"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
+shape = SubResource("Forma_Degrau")
+
+[node name="Pedestal" type="CollisionShape3D" parent="Colisao"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.76, 0)
+shape = SubResource("Forma_Pedestal")
+
+[node name="Estatua" type="CollisionShape3D" parent="Colisao"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.82, 0)
+shape = SubResource("Forma_Estatua")
+
+[node name="Braseiro" type="CollisionShape3D" parent="Colisao"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0.9)
+shape = SubResource("Forma_Braseiro")
+
+[node name="Fogo" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.96, 0.9)
+script = ExtResource("3_fogo")
+posicao_luz = Vector3(0, 0.5, 0.1)
+intensidade = 0.0
+energia_luz = 3.0
+alcance_luz = 7.0
+quantidade = 40
+vida_particula = 0.7
+
+[node name="Alcance" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0.9)
+monitorable = false
+
+[node name="Forma" type="CollisionShape3D" parent="Alcance"]
+shape = SubResource("Forma_Alcance")
+
+[node name="Dica" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.9, 1.2)
+pixel_size = 0.004
+billboard = 1
+no_depth_test = true
+texture_filter = 0
+modulate = Color(0.86, 0.81, 0.76, 1)
+text = "E — acender o braseiro"
+font_size = 40
+outline_size = 10

@@ -15,6 +15,8 @@ global uniform float ps1_afim;
 
 uniform sampler2D textura : source_color, filter_nearest, repeat_enable;
 uniform vec4 cor : source_color = vec4(1.0);
+/// Repetições da textura por unidade de UV (chão em CSG, cujo UV cobre a face inteira). Modelos: 1.
+uniform vec2 escala_uv = vec2(1.0);
 
 varying vec3 uv_afim;
 
@@ -28,10 +30,10 @@ void vertex() {
 	}
 	POSITION = clip;
 	// UV multiplicado por w aqui e dividido no fragment desfaz a correção de perspectiva.
-	uv_afim = vec3(UV * clip.w, clip.w);
+	uv_afim = vec3(UV * escala_uv * clip.w, clip.w);
 }
 
 void fragment() {
-	vec2 uv = mix(UV, uv_afim.xy / uv_afim.z, ps1_afim);
+	vec2 uv = mix(UV * escala_uv, uv_afim.xy / uv_afim.z, ps1_afim);
 	ALBEDO = texture(textura, uv).rgb * cor.rgb;
 }

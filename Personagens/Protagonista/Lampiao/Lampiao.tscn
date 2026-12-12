@@ -1,0 +1,24 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Personagens/Protagonista/Lampiao/pendulo.gd" id="1_pendulo"]
+[ext_resource type="PackedScene" path="res://Personagens/Protagonista/Lampiao/modelos/lampiao.glb" id="2_modelo"]
+[ext_resource type="Script" path="res://Personagens/Inimigos/CultistaMoloch/fogo_ventre.gd" id="3_fogo"]
+
+[node name="Lampiao" type="Node3D"]
+script = ExtResource("1_pendulo")
+
+[node name="Modelo" parent="." instance=ExtResource("2_modelo")]
+
+[node name="Chama" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.255, 0)
+script = ExtResource("3_fogo")
+posicao_luz = Vector3(0, 0.05, 0)
+cor_luz = Color(1, 0.62, 0.25, 1)
+energia_luz = 1.4
+alcance_luz = 6.0
+tremor_luz = 0.18
+quantidade = 14
+vida_particula = 0.35
+tamanho_particula = 0.022
+caixa_emissao = Vector3(0.01, 0.004, 0.01)
+velocidade_chamas = Vector2(0.03, 0.08)

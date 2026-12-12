@@ -1,0 +1,10 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://Shaders/ps1.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://Cenarios/Cemiterio/texturas/osso.png" id="2_tex"]
+
+[resource]
+resource_name = "ps1_osso"
+shader = ExtResource("1_shader")
+shader_parameter/textura = ExtResource("2_tex")
+shader_parameter/cor = Color(1, 1, 1, 1)

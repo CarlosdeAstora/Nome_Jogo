@@ -20,6 +20,16 @@ const BLOQUEIO := {
 	"luz_cor": Color(1.0, 0.55, 0.2), "luz_energia": 1.2, "luz_alcance": 1.8, "luz_duracao": 0.06,
 }
 
+## Preset do sangue (golpe físico que passou dano): gotas vermelho-escuras, sem luz, num jato para longe de quem
+## bateu, que caem pesadas (pouco amortecimento) e somem perto do chão.
+const SANGUE := {
+	"quantidade": 28, "duracao": 0.7, "velocidade": Vector2(1.2, 3.2), "abertura": 35.0,
+	"gravidade": 12.0, "tamanho": 0.07, "clarao": 0.0, "amortecimento": Vector2(0.3, 1.2),
+	# Opacas até o fim (somem encolhendo): meio transparentes ficavam rosadas sobre o chão claro.
+	"cores": [Color(0.75, 0.03, 0.02, 1), Color(0.5, 0.01, 0.01, 1), Color(0.3, 0.0, 0.0, 1)],
+	"luz_energia": 0.0,
+}
+
 static var _malha_cache: Dictionary = {}
 
 
@@ -47,8 +57,9 @@ func _montar(direcao: Vector3, p: Dictionary) -> void:
 	particulas.initial_velocity_min = p.velocidade.x
 	particulas.initial_velocity_max = p.velocidade.y
 	particulas.gravity = Vector3.DOWN * p.gravidade
-	particulas.damping_min = 3.0
-	particulas.damping_max = 8.0
+	var amortecimento: Vector2 = p.get("amortecimento", Vector2(3.0, 8.0))
+	particulas.damping_min = amortecimento.x
+	particulas.damping_max = amortecimento.y
 	var gradiente := Gradient.new()
 	gradiente.offsets = PackedFloat32Array([0.0, 0.35, 1.0])
 	gradiente.colors = PackedColorArray(p.cores)
@@ -62,13 +73,14 @@ func _montar(direcao: Vector3, p: Dictionary) -> void:
 	add_child(particulas)
 	particulas.restart()
 
-	var luz := OmniLight3D.new()
-	luz.light_color = p.luz_cor
-	luz.light_energy = p.luz_energia
-	luz.omni_range = p.luz_alcance
-	luz.shadow_enabled = false
-	add_child(luz)
-	create_tween().tween_property(luz, ^"light_energy", 0.0, p.luz_duracao)
+	if p.luz_energia > 0.0:
+		var luz := OmniLight3D.new()
+		luz.light_color = p.luz_cor
+		luz.light_energy = p.luz_energia
+		luz.omni_range = p.luz_alcance
+		luz.shadow_enabled = false
+		add_child(luz)
+		create_tween().tween_property(luz, ^"light_energy", 0.0, p.luz_duracao)
 	if p.clarao > 0.0:
 		_criar_clarao(p.clarao, p.luz_duracao * 1.5)
 

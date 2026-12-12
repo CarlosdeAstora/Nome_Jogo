@@ -1,0 +1,57 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Cenarios/Cemiterio/portao.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://Cenarios/Cemiterio/modelos/portao_duplo_e.glb" id="2_e"]
+[ext_resource type="PackedScene" path="res://Cenarios/Cemiterio/modelos/portao_duplo_d.glb" id="3_d"]
+
+[sub_resource type="BoxShape3D" id="Forma_Folha"]
+size = Vector3(1.4, 2.3, 0.12)
+
+[sub_resource type="BoxShape3D" id="Forma_Alcance"]
+size = Vector3(3.2, 2.4, 4.0)
+
+[node name="PortaoDuplo" type="Node3D"]
+script = ExtResource("1_script")
+
+[node name="FolhaE" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.4, 0, 0)
+metadata/sentido = 1.0
+
+[node name="Modelo" parent="FolhaE" instance=ExtResource("2_e")]
+
+[node name="Colisao" type="StaticBody3D" parent="FolhaE"]
+
+[node name="Forma" type="CollisionShape3D" parent="FolhaE/Colisao"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.7, 1.15, 0)
+shape = SubResource("Forma_Folha")
+
+[node name="FolhaD" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.4, 0, 0)
+metadata/sentido = -1.0
+
+[node name="Modelo" parent="FolhaD" instance=ExtResource("3_d")]
+
+[node name="Colisao" type="StaticBody3D" parent="FolhaD"]
+
+[node name="Forma" type="CollisionShape3D" parent="FolhaD/Colisao"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.7, 1.15, 0)
+shape = SubResource("Forma_Folha")
+
+[node name="Alcance" type="Area3D" parent="."]
+monitorable = false
+
+[node name="Forma" type="CollisionShape3D" parent="Alcance"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
+shape = SubResource("Forma_Alcance")
+
+[node name="Dica" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
+visible = false
+pixel_size = 0.004
+billboard = 1
+no_depth_test = true
+texture_filter = 0
+modulate = Color(0.86, 0.81, 0.76, 1)
+text = "E — abrir"
+font_size = 40
+outline_size = 10

@@ -45,7 +45,12 @@
 [ext_resource type="AnimationLibrary" uid="uid://dvv83twdvva8n" path="res://Animations/Cavaleiro/bloqueio1_cavaleiro.glb" id="36_bloq1"]
 [ext_resource type="AnimationLibrary" uid="uid://juxsqrh1igm5" path="res://Animations/Cavaleiro/bloqueio2_cavaleiro.glb" id="37_bloq2"]
 [ext_resource type="AnimationLibrary" uid="uid://b2emyhs0n1ngl" path="res://Animations/Cavaleiro/bloqueio3_cavaleiro.glb" id="38_bloq3"]
-[ext_resource type="Script" path="res://addons/player/PoloCotovelo.gd" id="39_polo"]
+[ext_resource type="Script" uid="uid://cistfv1gdp84m" path="res://addons/player/PoloCotovelo.gd" id="39_polo"]
+[ext_resource type="Script" uid="uid://de60jrjs7gx0p" path="res://hurtbox.gd" id="40_hurtbox"]
+[ext_resource type="Script" uid="uid://cbybm4fllcia3" path="res://equilibrio_component.gd" id="41_equilibrio"]
+[ext_resource type="AnimationLibrary" uid="uid://b4hffkhtch6e8" path="res://Animations/Cavaleiro/forte_cavaleiro.tres" id="42_forte"]
+[ext_resource type="Script" uid="uid://6itdqfpsbllt" path="res://addons/player/cruz_fervor.gd" id="43_cruz"]
+[ext_resource type="PackedScene" path="res://Menus/MenuPausa/MenuPausa.tscn" id="44_pausa"]
 
 [sub_resource type="BoxShape3D" id="Forma_HitboxEspada"]
 size = Vector3(0.14, 1.22, 0.14)
@@ -63,6 +68,12 @@ animation = &"ataque3_cavaleiro/Animation"
 
 [sub_resource type="AnimationNodeAnimation" id="Anim_Ataque4"]
 animation = &"ataque4_cavaleiro/Animation"
+
+[sub_resource type="AnimationNodeAnimation" id="Anim_Deflect"]
+animation = &"bloqueio1_cavaleiro/Animation"
+
+[sub_resource type="AnimationNodeAnimation" id="Anim_Guarda"]
+animation = &"bloqueio2_cavaleiro/Animation"
 
 [sub_resource type="AnimationNodeAnimation" id="Anim_Idle"]
 animation = &"idle_cavaleiro/Animation"
@@ -91,6 +102,8 @@ blend_point_2/name = &"2"
 blend_point_3/node = SubResource("Anim_Marcha")
 blend_point_3/pos = 1.0
 blend_point_3/name = &"3"
+
+[sub_resource type="AnimationNodeBlend2" id="Blend2_Travado"]
 
 [sub_resource type="AnimationNodeAnimation" id="Anim_Travado_Idle"]
 animation = &"idle_cavaleiro/Animation"
@@ -126,14 +139,12 @@ blend_point_4/node = SubResource("Anim_Travado_Direita")
 blend_point_4/pos = Vector2(1, 0)
 blend_point_4/name = &"4"
 
-[sub_resource type="AnimationNodeBlend2" id="Blend2_Travado"]
-
-[sub_resource type="AnimationNodeAnimation" id="Anim_Tronco_Idle"]
-animation = &"idle_cavaleiro/Animation"
-
 [sub_resource type="AnimationNodeBlend2" id="Blend2_Tronco"]
 filter_enabled = true
 filters = ["%GeneralSkeleton:Chest", "%GeneralSkeleton:Head", "%GeneralSkeleton:LeftHand", "%GeneralSkeleton:LeftLowerArm", "%GeneralSkeleton:LeftShoulder", "%GeneralSkeleton:LeftUpperArm", "%GeneralSkeleton:Neck", "%GeneralSkeleton:RightHand", "%GeneralSkeleton:RightLowerArm", "%GeneralSkeleton:RightShoulder", "%GeneralSkeleton:RightUpperArm", "%GeneralSkeleton:Spine", "%GeneralSkeleton:UpperChest"]
+
+[sub_resource type="AnimationNodeAnimation" id="Anim_Tronco_Idle"]
+animation = &"idle_cavaleiro/Animation"
 
 [sub_resource type="AnimationNodeTimeScale" id="TimeScale_Locomocao"]
 
@@ -152,7 +163,10 @@ nodes/tronco/node = SubResource("Blend2_Tronco")
 nodes/tronco/position = Vector2(200, 100)
 nodes/tronco_idle/node = SubResource("Anim_Tronco_Idle")
 nodes/tronco_idle/position = Vector2(60, 260)
-node_connections = [&"output", 0, &"tronco", &"tronco", 0, &"velocidade", &"tronco", 1, &"tronco_idle", &"velocidade", 0, &"lock", &"lock", 0, &"blend", &"lock", 1, &"travado"]
+node_connections = [&"output", 0, &"tronco", &"velocidade", 0, &"lock", &"lock", 0, &"blend", &"lock", 1, &"travado", &"tronco", 0, &"velocidade", &"tronco", 1, &"tronco_idle"]
+
+[sub_resource type="AnimationNodeAnimation" id="Anim_RecuperacaoGuarda"]
+animation = &"bloqueio3_cavaleiro/Animation"
 
 [sub_resource type="AnimationNodeAnimation" id="Anim_Rolamento"]
 animation = &"rolamento_cavaleiro/Animation"
@@ -185,15 +199,6 @@ xfade_time = 0.06
 [sub_resource type="AnimationNodeStateMachineTransition" id="Transicao_FimAtaque_Codigo"]
 xfade_time = 0.25
 
-[sub_resource type="AnimationNodeAnimation" id="Anim_Deflect"]
-animation = &"bloqueio1_cavaleiro/Animation"
-
-[sub_resource type="AnimationNodeAnimation" id="Anim_Guarda"]
-animation = &"bloqueio2_cavaleiro/Animation"
-
-[sub_resource type="AnimationNodeAnimation" id="Anim_RecuperacaoGuarda"]
-animation = &"bloqueio3_cavaleiro/Animation"
-
 [sub_resource type="AnimationNodeStateMachineTransition" id="Transicao_ParaGuarda"]
 xfade_time = 0.08
 
@@ -218,10 +223,10 @@ states/Deflect/position = Vector2(560, 20)
 states/End/position = Vector2(600, 100)
 states/Guarda/node = SubResource("Anim_Guarda")
 states/Guarda/position = Vector2(700, 100)
-states/RecuperacaoGuarda/node = SubResource("Anim_RecuperacaoGuarda")
-states/RecuperacaoGuarda/position = Vector2(560, 180)
 states/Locomocao/node = SubResource("BlendTree_Locomocao")
 states/Locomocao/position = Vector2(300, 100)
+states/RecuperacaoGuarda/node = SubResource("Anim_RecuperacaoGuarda")
+states/RecuperacaoGuarda/position = Vector2(560, 180)
 states/Rolamento/node = SubResource("Anim_Rolamento")
 states/Rolamento/position = Vector2(200, 250)
 states/Rolamento2/node = SubResource("Anim_Rolamento")
@@ -231,6 +236,10 @@ transitions = ["Start", "Locomocao", SubResource("Transicao_Inicio"), "Locomocao
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_iof21"]
 radius = 0.4
+height = 1.8
+
+[sub_resource type="CapsuleShape3D" id="Forma_HurtboxPlayer"]
+radius = 0.35
 height = 1.8
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_wk43i"]
@@ -255,10 +264,6 @@ border_width_bottom = 1
 border_color = Color(0, 0, 0, 1)
 corner_detail = 2
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_q2ihv"]
-bg_color = Color(0, 0, 0, 1)
-corner_detail = 1
-
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_dtglo"]
 bg_color = Color(4.776977e-06, 0.44810736, 0.079569705, 1)
 border_width_left = 1
@@ -277,36 +282,36 @@ script = ExtResource("1_ucva2")
 transform = Transform3D(-0.99993694, 0, -0.011236344, 0, 1, 0, 0.011236344, 0, -0.99993694, 0, 0, 0)
 
 [node name="GeneralSkeleton" parent="Cavaleiro/Cavaleiro_Rig" parent_id_path=PackedInt32Array(566725582, 1935950309) index="0" unique_id=1811547298]
-bones/1/position = Vector3(0.002827072, 0.9254614, -0.008968361)
-bones/1/rotation = Quaternion(0.043616746, -0.13408427, -0.0050085364, 0.9899969)
-bones/2/rotation = Quaternion(0.050102953, 0.2769661, 0.95699984, -0.07022074)
-bones/3/rotation = Quaternion(-0.022564484, 0.96549994, -0.2570127, 0.0352894)
-bones/4/rotation = Quaternion(-0.03467728, 0.6971074, -0.71504635, 0.039340638)
+bones/1/position = Vector3(-0.011028377, 0.9263149, -0.0232284)
+bones/1/rotation = Quaternion(0.038171817, -0.133801, -0.007740946, 0.9902426)
+bones/2/rotation = Quaternion(0.053219885, 0.26938358, 0.958201, -0.080318265)
+bones/3/rotation = Quaternion(-0.023890791, 0.97033334, -0.23869814, 0.030093493)
+bones/4/rotation = Quaternion(-0.04000863, 0.70909154, -0.7025416, 0.044986967)
 bones/5/rotation = Quaternion(0.012047527, 0.9999206, 0.003110886, 0.0020440796)
-bones/6/rotation = Quaternion(-0.10712637, 0.1176839, 0.9832102, 0.08928732)
-bones/7/rotation = Quaternion(0.0023569372, 0.9631245, -0.26258343, -0.058615517)
-bones/8/rotation = Quaternion(0.06499558, 0.5835117, -0.8063428, -0.07142206)
-bones/9/rotation = Quaternion(-0.010565143, 0.99988437, 0.0107765775, 0.0018737187)
-bones/10/rotation = Quaternion(0.062086016, 0.012246339, 0.0021105257, 0.9979934)
-bones/11/rotation = Quaternion(0.009802672, 0.0037101544, -0.0022142534, 0.9999427)
-bones/12/rotation = Quaternion(0.009784769, 0.0039961403, -0.0022161966, 0.99994177)
-bones/13/rotation = Quaternion(0.33558065, 0.59189326, 0.573544, -0.45617476)
-bones/14/rotation = Quaternion(0.4646296, 0.88241416, -0.063498065, 0.0378529)
-bones/15/rotation = Quaternion(0.37278852, -0.38617092, 0.5317481, 0.65509146)
-bones/16/rotation = Quaternion(-0.19855163, 0.4371155, 0.17083563, 0.86042)
-bones/17/rotation = Quaternion(-0.11052949, 0.0118006915, 0.018885514, 0.9936234)
-bones/18/rotation = Quaternion(0.05797563, 0.102399044, -0.0103576025, 0.9929985)
-bones/22/rotation = Quaternion(0.23077878, -0.6517364, -0.5509932, -0.46731925)
-bones/23/rotation = Quaternion(-0.026646566, 0.70123166, -0.5571237, -0.44404665)
-bones/24/rotation = Quaternion(0.74685794, 0.39181858, -0.31354088, 0.43631822)
-bones/25/rotation = Quaternion(0.10649693, -0.8051987, -0.25561407, 0.5243805)
+bones/6/rotation = Quaternion(-0.107166, 0.12072552, 0.98355174, 0.081035644)
+bones/7/rotation = Quaternion(-0.0037809801, 0.95995474, -0.27346674, -0.060734186)
+bones/8/rotation = Quaternion(0.057410385, 0.5826855, -0.80820453, -0.06314308)
+bones/9/rotation = Quaternion(-0.0100478735, 0.99988043, 0.011664375, 0.0014646704)
+bones/10/rotation = Quaternion(0.058775708, 0.0075027877, 0.0040504755, 0.99823487)
+bones/11/rotation = Quaternion(0.009541291, 0.0026729866, -0.0019301025, 0.9999491)
+bones/12/rotation = Quaternion(0.009457323, 0.003618774, -0.0020879514, 0.9999466)
+bones/13/rotation = Quaternion(0.33345246, 0.5936539, 0.5734271, -0.45559412)
+bones/14/rotation = Quaternion(0.46598208, 0.8820611, -0.064372, 0.026175547)
+bones/15/rotation = Quaternion(0.3627468, -0.3932922, 0.5177389, 0.66759455)
+bones/16/rotation = Quaternion(-0.20043708, 0.42652032, 0.18499234, 0.8623707)
+bones/17/rotation = Quaternion(-0.10727353, 0.011920116, 0.018629614, 0.99398357)
+bones/18/rotation = Quaternion(0.061315186, 0.10212265, -0.010996829, 0.99281955)
+bones/22/rotation = Quaternion(0.22865975, -0.6534973, -0.55264896, -0.46393436)
+bones/23/rotation = Quaternion(-0.022421833, 0.70392233, -0.5622614, -0.43341988)
+bones/24/rotation = Quaternion(0.73680323, 0.40924802, -0.3073167, 0.4418071)
+bones/25/rotation = Quaternion(0.12961207, -0.80245245, -0.2635384, 0.5194406)
 
 [node name="Cavaleiro_Malha" parent="Cavaleiro/Cavaleiro_Rig/GeneralSkeleton" index="0" unique_id=1078840440]
 surface_material_override/0 = ExtResource("3_ygp7m")
 surface_material_override/1 = ExtResource("4_087jw")
 
 [node name="BoneAttachment3D" type="BoneAttachment3D" parent="Cavaleiro/Cavaleiro_Rig/GeneralSkeleton" index="1" unique_id=458501191]
-transform = Transform3D(0.2040881, 0.29949933, 0.9320132, 0.3788907, 0.8536867, -0.35729718, -0.9026574, 0.4260511, 0.060749933, -0.23066053, 1.2209996, 0.4208383)
+transform = Transform3D(0.20264396, 0.3000367, 0.9321554, 0.3791614, 0.85361415, -0.35718343, -0.90286887, 0.4258183, 0.05921729, -0.2488287, 1.2164508, 0.40375343)
 bone_name = "RightHand"
 bone_idx = 25
 
@@ -328,7 +333,23 @@ dono = NodePath("../../../../../..")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.79, 0)
 shape = SubResource("Forma_HitboxEspada")
 
-[node name="PoloCotoveloDinamico" type="SkeletonModifier3D" parent="Cavaleiro/Cavaleiro_Rig/GeneralSkeleton" index="2" node_paths=PackedStringArray("polo")]
+[node name="PoloCotoveloDinamico" type="SkeletonModifier3D" parent="Cavaleiro/Cavaleiro_Rig/GeneralSkeleton" index="2" unique_id=431458355 node_paths=PackedStringArray("polo")]
+unique_name_in_owner = false
+process_mode = 0
+process_priority = 0
+process_physics_priority = 0
+process_thread_group = 0
+physics_interpolation_mode = 0
+auto_translate_mode = 0
+editor_description = ""
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+rotation_edit_mode = 0
+rotation_order = 2
+top_level = false
+visible = true
+visibility_parent = NodePath("")
+active = true
+influence = 1.0
 script = ExtResource("39_polo")
 polo = NodePath("../../../PoloCotoveloEsquerdo")
 
@@ -447,7 +468,7 @@ settings/2/enable_all_child_collisions = true
 settings/2/exclude_collision_count = 0
 
 [node name="ColisaoCoxaE" type="SpringBoneCollisionCapsule3D" parent="Cavaleiro/Cavaleiro_Rig/GeneralSkeleton/BalancoPenachoTabardos" unique_id=966025533]
-transform = Transform3D(-0.9853014, 0.018708425, -0.16979873, -0.096405774, -0.8814677, 0.4622993, -0.14102323, 0.47187367, 0.8703147, 0.10406409, 0.91323054, 0.017984759)
+transform = Transform3D(-0.98539513, 0.036892533, -0.16623893, -0.1104784, -0.88140255, 0.4592647, -0.12957996, 0.47092304, 0.8726056, 0.0901483, 0.91366297, 0.0037568863)
 bone_name = "LeftUpperLeg"
 bone = 2
 position_offset = Vector3(0, 0, 0)
@@ -456,13 +477,23 @@ radius = 0.09
 height = 0.55
 
 [node name="ColisaoCoxaD" type="SpringBoneCollisionCapsule3D" parent="Cavaleiro/Cavaleiro_Rig/GeneralSkeleton/BalancoPenachoTabardos" unique_id=1817898186]
-transform = Transform3D(-0.8651578, -0.24831016, -0.4357112, 0.19025162, -0.9663782, 0.17296752, -0.46401143, 0.066749394, 0.8833108, -0.098374344, 0.9177694, -0.03767556)
+transform = Transform3D(-0.86740315, -0.24198174, -0.43480644, 0.1746871, -0.96626246, 0.18926519, -0.4659359, 0.08821413, 0.8804102, -0.112307385, 0.9190275, -0.05176709)
 bone_name = "RightUpperLeg"
 bone = 6
 position_offset = Vector3(0, 0, 0)
 rotation_offset = Quaternion(0, 0, 0, 1)
 radius = 0.09
 height = 0.55
+
+[node name="AnexoPeito" type="BoneAttachment3D" parent="Cavaleiro/Cavaleiro_Rig/GeneralSkeleton" index="6" unique_id=1166656584]
+transform = Transform3D(0.97115797, -0.034494724, -0.23592876, -0.02074169, 0.97350717, -0.22771418, 0.23753323, 0.22604, 0.9447136, -0.020103961, 1.3301873, 0.04273268)
+bone_name = "UpperChest"
+bone_idx = 12
+
+[node name="LuzCrucifixo" type="OmniLight3D" parent="Cavaleiro/Cavaleiro_Rig/GeneralSkeleton/AnexoPeito" unique_id=1051927432]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.06, 0.25)
+light_energy = 2.0
+omni_range = 8.0
 
 [node name="AnimationPlayer" type="AnimationPlayer" parent="Cavaleiro" unique_id=1227145343]
 "libraries/2hand Idle" = ExtResource("4_4l4um")
@@ -473,13 +504,14 @@ libraries/UAL1_Standard = ExtResource("7_30rox")
 libraries/UAL2_Standard = ExtResource("8_enb27")
 libraries/andar_cavaleiro = ExtResource("26_andarcav")
 libraries/ataque1_cavaleiro = ExtResource("29_atq1")
-libraries/bloqueio1_cavaleiro = ExtResource("36_bloq1")
-libraries/bloqueio2_cavaleiro = ExtResource("37_bloq2")
-libraries/bloqueio3_cavaleiro = ExtResource("38_bloq3")
 libraries/ataque2_cavaleiro = ExtResource("30_atq2")
 libraries/ataque3_cavaleiro = ExtResource("31_atq3")
 libraries/ataque4_cavaleiro = ExtResource("32_atq4")
+libraries/bloqueio1_cavaleiro = ExtResource("36_bloq1")
+libraries/bloqueio2_cavaleiro = ExtResource("37_bloq2")
+libraries/bloqueio3_cavaleiro = ExtResource("38_bloq3")
 libraries/correr_cavaleiro = ExtResource("27_corrercav")
+libraries/forte_cavaleiro = ExtResource("42_forte")
 "libraries/great sword blocking (2) block" = ExtResource("9_f25i2")
 "libraries/great sword blocking (3) recovery" = ExtResource("10_r81xa")
 "libraries/great sword blocking 1 parry" = ExtResource("11_gosiu")
@@ -508,6 +540,9 @@ tree_root = SubResource("AnimationNodeStateMachine_u0ya7")
 anim_player = NodePath("..")
 parameters/Locomocao/blend/blend_position = 0.0
 parameters/Locomocao/velocidade/scale = 1.0
+parameters/Locomocao/travado/blend_position = Vector2(0, 0)
+parameters/Locomocao/lock/blend_amount = 0.0
+parameters/Locomocao/tronco/blend_amount = 0.0
 
 [node name="PoloCotoveloEsquerdo" type="Marker3D" parent="Cavaleiro" unique_id=1642629143]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.35, 1, 0.6)
@@ -515,6 +550,19 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.35, 1, 0.6)
 [node name="Collider" type="CollisionShape3D" parent="." unique_id=1284826709]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
 shape = SubResource("CapsuleShape3D_iof21")
+
+[node name="equilibrio_component" type="Node" parent="." unique_id=1285933038]
+script = ExtResource("41_equilibrio")
+
+[node name="Hurtbox" type="Area3D" parent="." unique_id=1379158757]
+collision_layer = 4
+collision_mask = 0
+monitoring = false
+script = ExtResource("40_hurtbox")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Hurtbox" unique_id=666031761]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+shape = SubResource("Forma_HurtboxPlayer")
 
 [node name="CameraPivot" type="Node3D" parent="." unique_id=25801135]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.55, 0)
@@ -532,15 +580,15 @@ script = ExtResource("2_62hjw")
 
 [node name="HUD" type="CanvasLayer" parent="." unique_id=1614151078]
 
-[node name="BarraVidaAlvo" parent="HUD" instance=ExtResource("35_barraalvo")]
+[node name="BarraVidaAlvo" parent="HUD" unique_id=718352819 instance=ExtResource("35_barraalvo")]
 
 [node name="HealthBarContainer" type="Control" parent="HUD" unique_id=1173551420]
 layout_mode = 3
 anchors_preset = 0
-offset_left = 8.0
-offset_top = 6.0
-offset_right = 133.0
-offset_bottom = 11.0
+offset_left = 12.0
+offset_top = 10.0
+offset_right = 232.0
+offset_bottom = 18.0
 
 [node name="DamageTrail" type="ProgressBar" parent="HUD/HealthBarContainer" unique_id=109282396]
 layout_mode = 1
@@ -568,13 +616,28 @@ show_percentage = false
 script = ExtResource("3_q2ihv")
 
 [node name="StaminaBar" type="ProgressBar" parent="HUD" unique_id=949233983]
-offset_left = 8.0
-offset_top = 13.0
-offset_right = 133.0
-offset_bottom = 17.0
-theme_override_styles/background = SubResource("StyleBoxFlat_q2ihv")
+offset_left = 12.0
+offset_top = 21.0
+offset_right = 232.0
+offset_bottom = 29.0
+theme_override_styles/background = SubResource("StyleBoxFlat_wk43i")
 theme_override_styles/fill = SubResource("StyleBoxFlat_dtglo")
 step = 1.0
 show_percentage = false
+
+[node name="CruzFervor" type="Control" parent="HUD" unique_id=1810280064]
+layout_mode = 3
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 14.0
+offset_top = -94.0
+offset_right = 70.0
+offset_bottom = -14.0
+grow_vertical = 0
+mouse_filter = 2
+script = ExtResource("43_cruz")
+
+[node name="MenuPausa" parent="." unique_id=979240694 instance=ExtResource("44_pausa")]
 
 [editable path="Cavaleiro"]

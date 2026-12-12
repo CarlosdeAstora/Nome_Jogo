@@ -1,0 +1,87 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Menus/MenuPausa/menu_pausa.gd" id="1_script"]
+[ext_resource type="Theme" path="res://Menus/tema_menu.tres" id="2_tema"]
+[ext_resource type="PackedScene" path="res://Menus/painel_controles.tscn" id="3_controles"]
+[ext_resource type="Texture2D" path="res://Menus/MenuPrincipal/cruz.png" id="4_cruz"]
+
+[node name="MenuPausa" type="CanvasLayer"]
+process_mode = 3
+layer = 50
+script = ExtResource("1_script")
+
+[node name="Raiz" type="Control" parent="."]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("2_tema")
+
+[node name="Fundo" type="ColorRect" parent="Raiz"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.78)
+
+[node name="Titulo" type="Label" parent="Raiz"]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -150.0
+offset_top = 120.0
+offset_right = 150.0
+offset_bottom = 164.0
+grow_horizontal = 2
+theme_override_font_sizes/font_size = 36
+text = "Pausado"
+horizontal_alignment = 1
+
+[node name="Opcoes" type="VBoxContainer" parent="Raiz"]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -150.0
+offset_top = 200.0
+offset_right = 150.0
+offset_bottom = 408.0
+grow_horizontal = 2
+theme_override_constants/separation = 0
+
+[node name="VoltarJogo" type="Button" parent="Raiz/Opcoes"]
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+text = "Voltar ao jogo"
+
+[node name="Controles" type="Button" parent="Raiz/Opcoes"]
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+text = "Controles"
+
+[node name="Morrer" type="Button" parent="Raiz/Opcoes"]
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+text = "Morrer"
+
+[node name="Sair" type="Button" parent="Raiz/Opcoes"]
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+text = "Sair"
+
+[node name="PainelControles" parent="Raiz" instance=ExtResource("3_controles")]
+layout_mode = 1
+
+[node name="Cruz" type="TextureRect" parent="Raiz"]
+visible = false
+layout_mode = 0
+offset_right = 29.0
+offset_bottom = 41.0
+mouse_filter = 2
+texture = ExtResource("4_cruz")
+stretch_mode = 2

@@ -1,0 +1,170 @@
+[gd_scene format=3 uid="uid://d4irp6mkmxkwt"]
+
+[ext_resource type="PackedScene" uid="uid://cnrl8811baqww" path="res://Personagens/Inimigos/CultistaMoloch/cultista_moloch.glb" id="1_modelo"]
+[ext_resource type="Material" path="res://Shaders/ps1_moloch.tres" id="2_material"]
+[ext_resource type="PackedScene" path="res://Personagens/Inimigos/CultistaMoloch/machado_moloch.glb" id="3_machado"]
+[ext_resource type="Material" path="res://Shaders/ps1_machado_moloch.tres" id="4_mat_machado"]
+[ext_resource type="Script" path="res://addons/player/MaoNoCabo.gd" id="5_mao_no_cabo"]
+[ext_resource type="AnimationLibrary" uid="uid://tr8h1ha3ak3h" path="res://Animations/Moloch/idle_moloch.glb" id="6_idle"]
+[ext_resource type="AnimationLibrary" uid="uid://bldktgi2w1kxw" path="res://Animations/Moloch/andar_moloch.glb" id="7_andar"]
+[ext_resource type="Script" uid="uid://crfvxn7ybboab" path="res://inimigo.gd" id="8_inimigo"]
+[ext_resource type="Script" uid="uid://dbaisx4wb54hq" path="res://health_component.gd" id="9_vida"]
+[ext_resource type="Script" uid="uid://bbjh3k8ks1w8x" path="res://postura_component.gd" id="10_postura"]
+[ext_resource type="Script" uid="uid://de60jrjs7gx0p" path="res://hurtbox.gd" id="11_hurtbox"]
+[ext_resource type="Script" path="res://Personagens/Inimigos/CultistaMoloch/fogo_ventre.gd" id="12_fogo"]
+[ext_resource type="AnimationLibrary" uid="uid://cnofrjf7ioh5l" path="res://Personagens/Inimigos/CultistaMoloch/golpes_moloch.tres" id="13_golpes"]
+[ext_resource type="Script" uid="uid://dpl4sgbk1s82g" path="res://ataque_inimigo.gd" id="14_ataque"]
+[ext_resource type="Script" path="res://hitbox.gd" id="15_hitbox"]
+
+[sub_resource type="Resource" id="Ataque_ComboMachado"]
+script = ExtResource("14_ataque")
+nome = &"combo_machado"
+clipes = Array[StringName]([&"golpes/horizontal", &"golpes/overhead"])
+chance_combo = 0.6
+dano = 30.0
+
+[sub_resource type="Resource" id="Ataque_Bote"]
+script = ExtResource("14_ataque")
+nome = &"bote"
+clipes = Array[StringName]([&"golpes/bote"])
+cooldown = 8.0
+chance_combo = 0.0
+dano = 30.0
+alcance_min = 3.0
+alcance_max = 4.0
+pune_cura = true
+
+[sub_resource type="Resource" id="Ataque_Giratorio"]
+script = ExtResource("14_ataque")
+nome = &"giratorio"
+clipes = Array[StringName]([&"golpes/giratorio"])
+cooldown = 12.0
+chance_combo = 0.0
+
+[sub_resource type="BoxShape3D" id="Forma_Lamina"]
+size = Vector3(0.2, 0.4, 0.8)
+
+[sub_resource type="CapsuleShape3D" id="Forma_Cabo"]
+radius = 0.1
+height = 1.1
+
+[sub_resource type="CapsuleShape3D" id="Forma_Corpo"]
+radius = 0.45
+height = 2.35
+
+[sub_resource type="SphereShape3D" id="Forma_Deteccao"]
+radius = 8.0
+
+[sub_resource type="CapsuleShape3D" id="Forma_Hurtbox"]
+radius = 0.48
+height = 2.35
+
+[node name="CultistaMoloch" type="CharacterBody3D" unique_id=1962192614 node_paths=PackedStringArray("anim_player") groups=["enemy"]]
+platform_floor_layers = 4294967041
+platform_wall_layers = 1
+script = ExtResource("8_inimigo")
+attack_radius = 2.2
+chase_speed = 1.0
+attack_damage = 30.0
+attack_cooldown = 1.5
+anim_player = NodePath("Modelo/AnimationPlayer")
+anim_idle = &"idle_moloch/Animation"
+anim_andar = &"andar_moloch/Animation"
+anim_andar_velocidade = 0.833
+ataques = Array[ExtResource("14_ataque")]([SubResource("Ataque_ComboMachado"), SubResource("Ataque_Bote"), SubResource("Ataque_Giratorio")])
+altura_barra_vida = 2.9
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=2131421964]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.175, 0)
+shape = SubResource("Forma_Corpo")
+
+[node name="Modelo" parent="." unique_id=675135789 instance=ExtResource("1_modelo")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)
+
+[node name="Moloch_Malha" parent="Modelo/Moloch_Rig/GeneralSkeleton" index="0"]
+surface_material_override/0 = ExtResource("2_material")
+
+[node name="MaoDireita" type="BoneAttachment3D" parent="Modelo/Moloch_Rig/GeneralSkeleton"]
+bone_name = "RightHand"
+
+[node name="Machado" parent="Modelo/Moloch_Rig/GeneralSkeleton/MaoDireita" instance=ExtResource("3_machado")]
+transform = Transform3D(0, -1, 0, -0.447895, 0, 0.894085, -0.89408, 0, -0.4479, 0, 0.08, 0)
+
+[node name="Machado_Moloch" parent="Modelo/Moloch_Rig/GeneralSkeleton/MaoDireita/Machado" index="0"]
+material_override = ExtResource("4_mat_machado")
+
+[node name="Lamina" type="Area3D" parent="Modelo/Moloch_Rig/GeneralSkeleton/MaoDireita/Machado"]
+collision_layer = 0
+collision_mask = 4
+monitorable = false
+monitoring = false
+script = ExtResource("15_hitbox")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Modelo/Moloch_Rig/GeneralSkeleton/MaoDireita/Machado/Lamina"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.235, 0.3)
+shape = SubResource("Forma_Lamina")
+
+[node name="Cabo" type="CollisionShape3D" parent="Modelo/Moloch_Rig/GeneralSkeleton/MaoDireita/Machado/Lamina"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.55, 0)
+shape = SubResource("Forma_Cabo")
+
+[node name="AlvoMaoEsquerda" type="Marker3D" parent="Modelo/Moloch_Rig/GeneralSkeleton/MaoDireita/Machado"]
+transform = Transform3D(0, -0.447902, 0.894089, 1, 0, 0, 0, 0.894084, 0.447897, 0.035842, 0.449882, -0.075902)
+
+[node name="Peito" type="BoneAttachment3D" parent="Modelo/Moloch_Rig/GeneralSkeleton"]
+bone_name = "Chest"
+
+[node name="FogoVentre" type="Node3D" parent="Modelo/Moloch_Rig/GeneralSkeleton/Peito"]
+script = ExtResource("12_fogo")
+
+[node name="IK_MaoEsquerda" type="TwoBoneIK3D" parent="Modelo/Moloch_Rig/GeneralSkeleton"]
+setting_count = 1
+settings/0/target_node = NodePath("../MaoDireita/Machado/AlvoMaoEsquerda")
+settings/0/pole_node = NodePath("../../../PoloCotoveloEsquerdo")
+settings/0/root_bone_name = "LeftUpperArm"
+settings/0/middle_bone_name = "LeftLowerArm"
+settings/0/pole_direction = 1
+settings/0/end_bone_name = "LeftHand"
+settings/0/use_virtual_end = false
+settings/0/extend_end_bone = false
+
+[node name="RotacaoMaoEsquerda" type="SkeletonModifier3D" parent="Modelo/Moloch_Rig/GeneralSkeleton" node_paths=PackedStringArray("alvo")]
+script = ExtResource("5_mao_no_cabo")
+alvo = NodePath("../MaoDireita/Machado/AlvoMaoEsquerda")
+
+[node name="PoloCotoveloEsquerdo" type="Marker3D" parent="Modelo" unique_id=8039897]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.75, 1.35, -0.35)
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="Modelo" unique_id=911003237]
+libraries/andar_moloch = ExtResource("7_andar")
+libraries/golpes = ExtResource("13_golpes")
+libraries/idle_moloch = ExtResource("6_idle")
+autoplay = &"idle_moloch/Animation"
+
+[node name="NavigationAgent3D" type="NavigationAgent3D" parent="." unique_id=1860472794]
+
+[node name="health_component" type="Node" parent="." unique_id=965303743]
+script = ExtResource("9_vida")
+max_health = 350
+
+[node name="postura_component" type="Node" parent="." unique_id=248766150]
+script = ExtResource("10_postura")
+max_postura = 180.0
+
+[node name="Area3D" type="Area3D" parent="." unique_id=816348118]
+collision_layer = 3
+collision_mask = 2
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Area3D" unique_id=2116137851]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+shape = SubResource("Forma_Deteccao")
+
+[node name="Hurtbox" type="Area3D" parent="." unique_id=528559994]
+collision_layer = 8
+collision_mask = 0
+monitoring = false
+script = ExtResource("11_hurtbox")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Hurtbox" unique_id=1828627590]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.175, 0)
+shape = SubResource("Forma_Hurtbox")

@@ -18,9 +18,16 @@ func _ready() -> void:
 	monitoring = false
 
 
-func receber_golpe(dano: int, hitbox: Hitbox) -> void:
+## Retorna true se o golpe foi aceito (false = invulnerável).
+func receber_golpe(dano: int, hitbox: Hitbox) -> bool:
 	if not ativa:
-		return
+		return false
 	golpe_recebido.emit(dano, hitbox)
-	if dono and dono.has_method(&"take_damage"):
+	if dono == null:
+		return true
+	# receber_ataque informa quem bateu (o Player usa no deflect, para dar dano de postura no atacante).
+	if dono.has_method(&"receber_ataque"):
+		dono.receber_ataque(dano, hitbox.dono)
+	elif dono.has_method(&"take_damage"):
 		dono.take_damage(dano)
+	return true

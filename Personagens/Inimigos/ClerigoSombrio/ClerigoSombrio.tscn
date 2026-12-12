@@ -1,0 +1,140 @@
+[gd_scene format=3 uid="uid://do8vnv5uecan4"]
+
+[ext_resource type="PackedScene" uid="uid://cvr1gxi2bk2bs" path="res://Personagens/Inimigos/ClerigoSombrio/clerigo_sombrio.glb" id="1_modelo"]
+[ext_resource type="Material" path="res://Shaders/ps1_clerigo.tres" id="2_material"]
+[ext_resource type="PackedScene" path="res://Personagens/Inimigos/ClerigoSombrio/cajado_clerigo.glb" id="3_cajado"]
+[ext_resource type="PackedScene" path="res://Personagens/Inimigos/ClerigoSombrio/espada_clerigo.glb" id="4_espada"]
+[ext_resource type="Material" path="res://Shaders/ps1_armas_clerigo.tres" id="5_armas"]
+[ext_resource type="AnimationLibrary" uid="uid://caj8mtwb8fm7i" path="res://Animations/Clerigo/idle_clerigo.glb" id="6_idle"]
+[ext_resource type="AnimationLibrary" uid="uid://b1b5u7td2wm4e" path="res://Animations/Clerigo/andar_clerigo.glb" id="7_andar"]
+[ext_resource type="Script" uid="uid://crfvxn7ybboab" path="res://inimigo.gd" id="8_inimigo"]
+[ext_resource type="Script" uid="uid://dbaisx4wb54hq" path="res://health_component.gd" id="9_vida"]
+[ext_resource type="Script" uid="uid://bbjh3k8ks1w8x" path="res://postura_component.gd" id="10_postura"]
+[ext_resource type="Script" uid="uid://de60jrjs7gx0p" path="res://hurtbox.gd" id="11_hurtbox"]
+[ext_resource type="AnimationLibrary" uid="uid://dv0lakfcty3mu" path="res://Personagens/Inimigos/ClerigoSombrio/golpes_clerigo.tres" id="12_golpes"]
+[ext_resource type="Script" uid="uid://dpl4sgbk1s82g" path="res://ataque_inimigo.gd" id="13_ataque"]
+[ext_resource type="Script" path="res://hitbox.gd" id="14_hitbox"]
+[ext_resource type="Script" uid="uid://csmul66o5oubh" path="res://Personagens/Inimigos/ClerigoSombrio/magia_pentagramas.gd" id="15_magia"]
+
+[sub_resource type="Resource" id="Ataque_ComboCavaleiro"]
+script = ExtResource("13_ataque")
+nome = &"combo_cavaleiro"
+clipes = Array[StringName]([&"golpes/golpe1", &"golpes/golpe2", &"golpes/golpe3", &"golpes/golpe4"])
+chance_combo = 0.75
+dano = 20.0
+
+[sub_resource type="Resource" id="Ataque_Pentagramas"]
+script = ExtResource("13_ataque")
+nome = &"pentagramas"
+clipes = Array[StringName]([&"golpes/magia"])
+cooldown = 18.0
+chance_combo = 0.0
+dano = 25.0
+alcance_min = 3.0
+alcance_max = 16.0
+
+[sub_resource type="BoxShape3D" id="Forma_Lamina"]
+size = Vector3(0.14, 1.2, 0.14)
+
+[sub_resource type="CapsuleShape3D" id="Forma_Corpo"]
+radius = 0.42
+height = 2.9
+
+[sub_resource type="SphereShape3D" id="Forma_Deteccao"]
+radius = 8.0
+
+[sub_resource type="CapsuleShape3D" id="Forma_Hurtbox"]
+radius = 0.46
+height = 2.9
+
+[node name="ClerigoSombrio" type="CharacterBody3D" unique_id=1953179334 node_paths=PackedStringArray("anim_player") groups=["enemy"]]
+platform_floor_layers = 4294967041
+platform_wall_layers = 1
+script = ExtResource("8_inimigo")
+attack_radius = 2.0
+chase_speed = 0.875
+attack_damage = 0.0
+attack_cooldown = 3.0
+leash_range = 50.0
+anim_player = NodePath("Modelo/AnimationPlayer")
+anim_idle = &"idle_clerigo/Animation"
+anim_andar = &"andar_clerigo/Animation"
+anim_andar_velocidade = 0.875
+ataques = Array[ExtResource("13_ataque")]([SubResource("Ataque_ComboCavaleiro"), SubResource("Ataque_Pentagramas")])
+altura_barra_vida = 3.3
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=791251321]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.45, 0)
+shape = SubResource("Forma_Corpo")
+
+[node name="Modelo" parent="." unique_id=772261352 instance=ExtResource("1_modelo")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)
+
+[node name="Clerigo_Malha" parent="Modelo/Clerigo_Rig/GeneralSkeleton" index="0"]
+surface_material_override/0 = ExtResource("2_material")
+
+[node name="MaoEsquerda" type="BoneAttachment3D" parent="Modelo/Clerigo_Rig/GeneralSkeleton"]
+bone_name = "LeftHand"
+
+[node name="Cajado" parent="Modelo/Clerigo_Rig/GeneralSkeleton/MaoEsquerda" instance=ExtResource("3_cajado")]
+transform = Transform3D(0, 0, -1, 1, 0, 0, 0, -1, 0, 0, 0.1, 0)
+
+[node name="Cajado_Clerigo" parent="Modelo/Clerigo_Rig/GeneralSkeleton/MaoEsquerda/Cajado" index="0"]
+surface_material_override/0 = ExtResource("5_armas")
+
+[node name="MaoDireita" type="BoneAttachment3D" parent="Modelo/Clerigo_Rig/GeneralSkeleton"]
+bone_name = "RightHand"
+
+[node name="Espada" parent="Modelo/Clerigo_Rig/GeneralSkeleton/MaoDireita" instance=ExtResource("4_espada")]
+transform = Transform3D(0, 0, 1, -1, 0, 0, 0, -1, 0, 0, 0.1, 0)
+
+[node name="Espada_Clerigo" parent="Modelo/Clerigo_Rig/GeneralSkeleton/MaoDireita/Espada" index="0"]
+surface_material_override/0 = ExtResource("5_armas")
+
+[node name="Lamina" type="Area3D" parent="Modelo/Clerigo_Rig/GeneralSkeleton/MaoDireita/Espada"]
+collision_layer = 0
+collision_mask = 4
+monitorable = false
+monitoring = false
+script = ExtResource("14_hitbox")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Modelo/Clerigo_Rig/GeneralSkeleton/MaoDireita/Espada/Lamina"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.75, 0)
+shape = SubResource("Forma_Lamina")
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="Modelo" unique_id=290746328]
+libraries/andar_clerigo = ExtResource("7_andar")
+libraries/golpes = ExtResource("12_golpes")
+libraries/idle_clerigo = ExtResource("6_idle")
+autoplay = &"idle_clerigo/Animation"
+
+[node name="MagiaPentagramas" type="Node3D" parent="." unique_id=1319330708]
+script = ExtResource("15_magia")
+
+[node name="NavigationAgent3D" type="NavigationAgent3D" parent="." unique_id=253065335]
+
+[node name="health_component" type="Node" parent="." unique_id=1692980913]
+script = ExtResource("9_vida")
+max_health = 600
+
+[node name="postura_component" type="Node" parent="." unique_id=1393481243]
+script = ExtResource("10_postura")
+max_postura = 250.0
+
+[node name="Area3D" type="Area3D" parent="." unique_id=1296326284]
+collision_layer = 3
+collision_mask = 2
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Area3D" unique_id=190064400]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+shape = SubResource("Forma_Deteccao")
+
+[node name="Hurtbox" type="Area3D" parent="." unique_id=1137308723]
+collision_layer = 8
+collision_mask = 0
+monitoring = false
+script = ExtResource("11_hurtbox")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Hurtbox" unique_id=1520277893]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.45, 0)
+shape = SubResource("Forma_Hurtbox")
