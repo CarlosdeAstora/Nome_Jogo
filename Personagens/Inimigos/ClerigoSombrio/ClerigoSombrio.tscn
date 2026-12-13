@@ -5,16 +5,17 @@
 [ext_resource type="PackedScene" path="res://Personagens/Inimigos/ClerigoSombrio/cajado_clerigo.glb" id="3_cajado"]
 [ext_resource type="PackedScene" path="res://Personagens/Inimigos/ClerigoSombrio/espada_clerigo.glb" id="4_espada"]
 [ext_resource type="Material" path="res://Shaders/ps1_armas_clerigo.tres" id="5_armas"]
+[ext_resource type="Script" path="res://hitbox.gd" id="14_hitbox"]
+[ext_resource type="Script" path="res://Personagens/Inimigos/ClerigoSombrio/chamas_espada.gd" id="16_chamas"]
 [ext_resource type="AnimationLibrary" uid="uid://caj8mtwb8fm7i" path="res://Animations/Clerigo/idle_clerigo.glb" id="6_idle"]
 [ext_resource type="AnimationLibrary" uid="uid://b1b5u7td2wm4e" path="res://Animations/Clerigo/andar_clerigo.glb" id="7_andar"]
-[ext_resource type="Script" uid="uid://crfvxn7ybboab" path="res://inimigo.gd" id="8_inimigo"]
 [ext_resource type="Script" uid="uid://dbaisx4wb54hq" path="res://health_component.gd" id="9_vida"]
 [ext_resource type="Script" uid="uid://bbjh3k8ks1w8x" path="res://postura_component.gd" id="10_postura"]
 [ext_resource type="Script" uid="uid://de60jrjs7gx0p" path="res://hurtbox.gd" id="11_hurtbox"]
-[ext_resource type="AnimationLibrary" uid="uid://dv0lakfcty3mu" path="res://Personagens/Inimigos/ClerigoSombrio/golpes_clerigo.tres" id="12_golpes"]
+[ext_resource type="AnimationLibrary" uid="uid://dpv0a8xlorow8" path="res://Personagens/Inimigos/ClerigoSombrio/golpes_clerigo.tres" id="12_golpes"]
 [ext_resource type="Script" uid="uid://dpl4sgbk1s82g" path="res://ataque_inimigo.gd" id="13_ataque"]
-[ext_resource type="Script" path="res://hitbox.gd" id="14_hitbox"]
 [ext_resource type="Script" uid="uid://csmul66o5oubh" path="res://Personagens/Inimigos/ClerigoSombrio/magia_pentagramas.gd" id="15_magia"]
+[ext_resource type="Script" uid="uid://be0nsin4ku0qt" path="res://Personagens/Inimigos/ClerigoSombrio/clerigo_sombrio.gd" id="17_clerigo"]
 
 [sub_resource type="Resource" id="Ataque_ComboCavaleiro"]
 script = ExtResource("13_ataque")
@@ -27,11 +28,20 @@ dano = 20.0
 script = ExtResource("13_ataque")
 nome = &"pentagramas"
 clipes = Array[StringName]([&"golpes/magia"])
-cooldown = 18.0
+cooldown = 7.0
 chance_combo = 0.0
 dano = 25.0
 alcance_min = 3.0
 alcance_max = 16.0
+
+[sub_resource type="Resource" id="Ataque_Teleporte"]
+script = ExtResource("13_ataque")
+nome = &"teleporte"
+clipes = Array[StringName]([&"golpes/teleporte"])
+cooldown = 7.0
+chance_combo = 0.0
+dano = 0.0
+alcance_max = 30.0
 
 [sub_resource type="BoxShape3D" id="Forma_Lamina"]
 size = Vector3(0.14, 1.2, 0.14)
@@ -50,17 +60,17 @@ height = 2.9
 [node name="ClerigoSombrio" type="CharacterBody3D" unique_id=1953179334 node_paths=PackedStringArray("anim_player") groups=["enemy"]]
 platform_floor_layers = 4294967041
 platform_wall_layers = 1
-script = ExtResource("8_inimigo")
+script = ExtResource("17_clerigo")
 attack_radius = 2.0
 chase_speed = 0.875
 attack_damage = 0.0
-attack_cooldown = 3.0
+attack_cooldown = 1.5
 leash_range = 50.0
 anim_player = NodePath("Modelo/AnimationPlayer")
 anim_idle = &"idle_clerigo/Animation"
 anim_andar = &"andar_clerigo/Animation"
 anim_andar_velocidade = 0.875
-ataques = Array[ExtResource("13_ataque")]([SubResource("Ataque_ComboCavaleiro"), SubResource("Ataque_Pentagramas")])
+ataques = Array[ExtResource("13_ataque")]([SubResource("Ataque_ComboCavaleiro"), SubResource("Ataque_Pentagramas"), SubResource("Ataque_Teleporte")])
 altura_barra_vida = 3.3
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=791251321]
@@ -101,6 +111,9 @@ script = ExtResource("14_hitbox")
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Modelo/Clerigo_Rig/GeneralSkeleton/MaoDireita/Espada/Lamina"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.75, 0)
 shape = SubResource("Forma_Lamina")
+
+[node name="ChamasEspada" type="Node3D" parent="Modelo/Clerigo_Rig/GeneralSkeleton/MaoDireita/Espada"]
+script = ExtResource("16_chamas")
 
 [node name="AnimationPlayer" type="AnimationPlayer" parent="Modelo" unique_id=290746328]
 libraries/andar_clerigo = ExtResource("7_andar")

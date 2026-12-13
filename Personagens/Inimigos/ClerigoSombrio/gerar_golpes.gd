@@ -27,6 +27,11 @@ const MAGIA := "res://Animations/Clerigo/magia_clerigo.glb"
 const NO_MAGIA := "../MagiaPentagramas"   # relativo ao Modelo (root_node do AnimationPlayer)
 const MAGIA_BRILHO := 8.0                 # quadros (MAGIA['brilho'] e ['batida'] no animar_clerigo.py)
 const MAGIA_BATIDA := 34.0
+# teleporte (quadros do mesmo clipe da magia): bate o cajado, pisca, some e reaparece (clerigo_sombrio.gd)
+const TELEPORTE_BATIDA := 34.0
+const TELEPORTE_PISCAR := 36.0
+const TELEPORTE_SUMIR := 50.0
+const TELEPORTE_APARECER := 60.0
 # pega da espada do cavaleiro (Player.tscn, Espada sob o BoneAttachment da mão) × giro de 180° em X
 const PEGA := Transform3D(Basis(Vector3(-0.42227933, 0.89781845, -0.12490727),
 		Vector3(-0.893853, -0.38952428, 0.22203043), Vector3(0.15068892, 0.20540734, 0.9670058)),
@@ -84,6 +89,17 @@ static func gerar() -> String:
 	m.track_insert_key(metodos, MAGIA_BATIDA / FPS, {"method": &"invocar", "args": []})
 	lib.add_animation(&"magia", m)
 	info.append("magia: %.2f s" % m.length)
+	# Teleporte (clerigo_sombrio.gd): o mesmo gesto da magia (ergue e bate o cajado no chão), sem invocar; pisca,
+	# some e reaparece. Faixas no nó raiz (".." do Modelo).
+	var t := ((ResourceLoader.load(MAGIA, "", ResourceLoader.CACHE_MODE_IGNORE) as AnimationLibrary)
+			.get_animation(&"Animation").duplicate(true) as Animation)
+	t.loop_mode = Animation.LOOP_NONE
+	_metodo(t, TELEPORTE_BATIDA / FPS, &"teleporte_batida")
+	_metodo(t, TELEPORTE_PISCAR / FPS, &"teleporte_piscar")
+	_metodo(t, TELEPORTE_SUMIR / FPS, &"teleporte_sumir")
+	_metodo(t, TELEPORTE_APARECER / FPS, &"teleporte_aparecer")
+	lib.add_animation(&"teleporte", t)
+	info.append("teleporte: %.2f s" % t.length)
 	var erro := ResourceSaver.save(lib, SAIDA)
 	return "%s (erro %d) %s" % [SAIDA, erro, info]
 
