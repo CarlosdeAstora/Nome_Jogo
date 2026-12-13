@@ -53,8 +53,8 @@ func take_damage(amount: int) -> void:
 
 
 ## Golpe com autor conhecido (o inimigo usa este). O Player sobrescreve para saber em quem
-## devolver o deflect; o padrão é só levar o dano.
-func receber_ataque(amount: int, atacante: Node) -> void:
+## devolver o deflect; o padrão é só levar o dano. `ardiloso` = golpe que não aceita deflect nem bloqueio.
+func receber_ataque(amount: int, atacante: Node, _ardiloso: bool = false) -> void:
 	take_damage(amount)
 	tocar_corte(atacante)
 

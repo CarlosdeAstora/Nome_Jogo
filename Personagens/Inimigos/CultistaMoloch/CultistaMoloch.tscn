@@ -15,6 +15,7 @@
 [ext_resource type="AnimationLibrary" uid="uid://cnofrjf7ioh5l" path="res://Personagens/Inimigos/CultistaMoloch/golpes_moloch.tres" id="13_golpes"]
 [ext_resource type="Script" uid="uid://dpl4sgbk1s82g" path="res://ataque_inimigo.gd" id="14_ataque"]
 [ext_resource type="Script" path="res://hitbox.gd" id="15_hitbox"]
+[ext_resource type="Script" path="res://Personagens/Inimigos/CultistaMoloch/cultista_moloch.gd" id="16_cultista"]
 
 [sub_resource type="Resource" id="Ataque_ComboMachado"]
 script = ExtResource("14_ataque")
@@ -41,6 +42,16 @@ clipes = Array[StringName]([&"golpes/giratorio"])
 cooldown = 12.0
 chance_combo = 0.0
 
+[sub_resource type="Resource" id="Ataque_Fogo"]
+script = ExtResource("14_ataque")
+nome = &"fogo"
+clipes = Array[StringName]([&"golpes/fogo"])
+cooldown = 10.0
+chance_combo = 0.0
+dano = 20.0
+ardiloso = true
+alcance_max = 4.0
+
 [sub_resource type="BoxShape3D" id="Forma_Lamina"]
 size = Vector3(0.2, 0.4, 0.8)
 
@@ -62,7 +73,7 @@ height = 2.35
 [node name="CultistaMoloch" type="CharacterBody3D" unique_id=1962192614 node_paths=PackedStringArray("anim_player") groups=["enemy"]]
 platform_floor_layers = 4294967041
 platform_wall_layers = 1
-script = ExtResource("8_inimigo")
+script = ExtResource("16_cultista")
 attack_radius = 2.2
 chase_speed = 1.0
 attack_damage = 30.0
@@ -71,7 +82,7 @@ anim_player = NodePath("Modelo/AnimationPlayer")
 anim_idle = &"idle_moloch/Animation"
 anim_andar = &"andar_moloch/Animation"
 anim_andar_velocidade = 0.833
-ataques = Array[ExtResource("14_ataque")]([SubResource("Ataque_ComboMachado"), SubResource("Ataque_Bote"), SubResource("Ataque_Giratorio")])
+ataques = Array[ExtResource("14_ataque")]([SubResource("Ataque_ComboMachado"), SubResource("Ataque_Bote"), SubResource("Ataque_Giratorio"), SubResource("Ataque_Fogo")])
 altura_barra_vida = 2.9
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=2131421964]

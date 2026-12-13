@@ -17,19 +17,30 @@ const AVISO := 1                  # quadro 1 (chave em 0,0 não é chamada no pl
 # lâmina passa pela frente dele entre os quadros 21 e 25 (a 1,4 m de altura); antes disso está atrás/ao lado
 const GOLPES := {
 	&"horizontal": {"fonte": "res://Animations/Moloch/golpe_horizontal_moloch.glb", "liga": 21, "desliga": 27,
-			"emendar": 32},
+			"emendar": 32, "rastreio": [[0, 18, 150.0]]},
 	# lâmina desce da frente/alto (q 25) até cravar no chão (q 28); fica ligada até o rebote (q 30)
 	&"overhead": {"fonte": "res://Animations/Moloch/golpe_overhead_moloch.glb", "liga": 25, "desliga": 30,
-			"emendar": -1},
+			"emendar": -1, "rastreio": [[0, 21, 150.0]]},
 	# bote: salta (q 17–28) e cai com o overhead; a lâmina desce do alto à frente no fim do salto (q 25) até o chão
 	&"bote": {"fonte": "res://Animations/Moloch/golpe_bote_moloch.glb", "liga": 25, "desliga": 30,
-			"emendar": -1},
+			"emendar": -1, "rastreio": [[0, 15, 180.0], [15, 22, 60.0]]},
 	# combo giratório: 4 voltas (giro do corpo inteiro na trilha do Root, 20°/quadro; a lâmina passa pela frente
 	# aos 90° de cada volta) + overhead final. Uma janela por volta, de 0° a ~340° do giro (acerta até 1× por
 	# volta), e a do overhead (lâmina no chão em q 104) com dano ×2. [liga, desliga, multiplicador do dano]
 	&"giratorio": {"fonte": "res://Animations/Moloch/golpe_giratorio_moloch.glb", "emendar": -1, "desenrolar": true,
-			"janelas": [[20, 37, 1.0], [38, 55, 1.0], [56, 73, 1.0], [74, 90, 1.0], [101, 106, 2.0]]},
+			"janelas": [[20, 37, 1.0], [38, 55, 1.0], [56, 73, 1.0], [74, 90, 1.0], [101, 106, 2.0]],
+			"rastreio": [[0, 18, 150.0], [18, 90, 60.0], [90, 99, 240.0]]},
+	# cuspir fogo pela boca do ventre (ardiloso): solta a mão esquerda (q 1), agacha e torce para a direita; o brilho
+	# do aviso (+ caveira e som do ardiloso) sai quando termina de agachar (q 20, "aviso"); pausa inspirando e cospe
+	# varrendo da direita para a esquerda (q 39–79) e volta a pegar o cabo (q 85). O som do fogo começa 13 q antes do
+	# jato (q 26), para o pico do arquivo cair no jato. Sem janela da lâmina: o dano é da hitbox Chamas
+	# (cultista_moloch.gd), em ticks. (13/12/2026: pausa agachado +15 q a pedido do Carlos; era aviso 12, jato 24–64.)
+	&"fogo": {"fonte": "res://Animations/Moloch/golpe_fogo_moloch.glb", "emendar": -1, "janelas": [], "aviso": 20,
+			"eventos": [[1, &"mao_soltar"], [26, &"fogo_som"], [39, &"fogo_cuspir"], [79, &"fogo_parar"], [85, &"mao_pegar"]], "rastreio": [[0, 37, 120.0]]},
 }
+# "rastreio": [quadro inicial, quadro final, graus/s] em que o corpo vira para o alvo durante o golpe (faixa
+# "..:rastreio" do Inimigo). Forte na preparação, 0 pouco antes da lâmina ligar (rolar para o lado ainda funciona);
+# no giratório, devagar nas voltas (o avanço segue o alvo) e forte antes do overhead final.
 const HITBOX := &"Lamina"
 
 
@@ -43,12 +54,15 @@ static func gerar() -> String:
 		var avanco := _root_para_velocidade(a)
 		if g.get("desenrolar", false):
 			info.append("%s: giro do Root desenrolado, erro máx. %.2f°" % [nome, _desenrolar_giro(a)])
-		_metodo(a, AVISO / FPS, &"ataque_aviso")
+		_metodo(a, g.get("aviso", AVISO) / FPS, &"ataque_aviso")
 		var janelas: Array = g.get("janelas", [[g.get("liga"), g.get("desliga"), 1.0]])
 		for j in janelas:
 			var args := [HITBOX] if j[2] == 1.0 else [HITBOX, j[2]]
 			_metodo(a, j[0] / FPS, &"golpe_ativar", args)
 			_metodo(a, j[1] / FPS, &"golpe_desativar")
+		for ev in g.get("eventos", []):
+			_metodo(a, ev[0] / FPS, ev[1])
+		_rastreio(a, g.get("rastreio", []))
 		if g["emendar"] >= 0:
 			_metodo(a, g["emendar"] / FPS, &"ataque_emendar")
 		lib.add_animation(nome, a)
@@ -122,6 +136,21 @@ static func _desenrolar_giro(a: Animation) -> float:
 		var s := clampf((t - tempos[j]) / maxf(tempos[j + 1] - tempos[j], 1e-6), 0.0, 1.0)
 		a.rotation_track_insert_key(i, t, Quaternion(Vector3.UP, lerpf(angs[j], angs[j + 1], s)))
 	return erro
+
+
+## Faixa de valor "..:rastreio" em degraus: cada janela [q0, q1, graus/s] liga em q0 e zera em q1.
+static func _rastreio(a: Animation, janelas: Array) -> void:
+	if janelas.is_empty():
+		return
+	var i := a.add_track(Animation.TYPE_VALUE)
+	a.track_set_path(i, NodePath("..:rastreio"))
+	a.value_track_set_update_mode(i, Animation.UPDATE_DISCRETE)
+	a.track_insert_key(i, 0.0, 0.0)
+	for j in janelas:
+		a.track_insert_key(i, j[1] / FPS, 0.0)
+	for j in janelas:   # depois dos zeros: numa janela colada na anterior, o início vence o fim da outra
+		# chave em 0,0 não é aplicada no play() (como a de método): começa no quadro 1
+		a.track_insert_key(i, maxf(j[0], 1) / FPS, float(j[2]))
 
 
 static func _metodo(a: Animation, t: float, metodo: StringName, args: Array = []) -> void:

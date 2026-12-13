@@ -39,7 +39,11 @@ enum State { IDLE, CHASING, ATTACKING, RETURNING, ATORDOADO, FLINCH }
 ## Segundos entre o aviso (o inimigo brilha) e o golpe: é a deixa para o deflect.
 ## #insira aqui: trocar pelo telegraph da animação de ataque quando o inimigo tiver uma
 @export var tempo_aviso: float = 0.55
-@export var cor_aviso: Color = Color(1.0, 0.55, 0.1, 0.55)
+## Brilho dos ataques ardilosos (vermelho; junto com a caveira sobre a cabeça, `_mostrar_caveira`).
+@export var cor_aviso: Color = Color(1.0, 0.06, 0.04, 0.6)
+## Som tocado junto com a caveira do ataque ardiloso.
+@export var som_ardiloso: AudioStream = preload("res://Audio/SFX/golpe_ardiloso.mp3")
+@export var volume_ardiloso_db: float = 0.0
 
 @export_group("Postura")
 ## Postura que o inimigo ganha por ponto de dano levado.
@@ -73,6 +77,9 @@ var _hitboxes: Dictionary = {}
 ## Avanço do corpo durante o golpe (m/s para a frente). Animado por uma faixa de valor do próprio clipe
 ## (caminho "..:velocidade_golpe"), como o resto do frame data; 0 fora dos golpes.
 var velocidade_golpe: float = 0.0
+## Rastreio durante o golpe (graus/s que o corpo vira para o alvo). Animado pelo clipe ("..:rastreio"), como a
+## velocidade_golpe: forte na preparação, 0 perto do impacto (dá para rolar para o lado). 0 fora dos golpes.
+var rastreio: float = 0.0
 ## Buffs (ex.: a bênção do Cultista de Baphomet, BencaoBaphomet): multiplicam o dano que este inimigo causa (golpes
 ## e bolas de fogo) e o que recebe (golpes e crítico). 1 = sem buff.
 var multiplicador_dano_causado: float = 1.0
@@ -144,10 +151,16 @@ func _physics_process(delta: float) -> void:
 	if current_state != State.ATTACKING and _golpe_atual >= 0:
 		golpe_desativar()
 		velocidade_golpe = 0.0
+		rastreio = 0.0
 		_golpe_atual = -1
 		_ataque_atual = null
 	for i in _cooldown_ataques.size():
 		_cooldown_ataques[i] = maxf(_cooldown_ataques[i] - delta, 0.0)
+	# Caveira do ataque ardiloso: some quando o ataque termina ou é interrompido.
+	if _icone_ardiloso and _icone_ardiloso.visible and _golpe_atual < 0:
+		_icone_ardiloso.visible = false
+	if _icone_ardiloso and _icone_ardiloso.visible:
+		_icone_ardiloso.position = Vector3.UP * _altura_caveira()
 
 	move_and_slide()
 	_atualizar_animacao()
@@ -406,7 +419,10 @@ func _criar_icone_atordoado() -> void:
 
 func _ataque_animado(delta: float, distance: float) -> void:
 	if _golpe_atual >= 0:
-		# Golpe em andamento: sem virar (dá para escapar rolando para o lado); o avanço vem do clipe.
+		# Golpe em andamento: vira só o que o clipe manda (`rastreio`, 0 perto do impacto: dá para escapar rolando
+		# para o lado); o avanço vem do clipe.
+		if rastreio > 0.0 and is_instance_valid(target):
+			_virar_para(target.global_position, rastreio, delta)
 		var frente := -global_basis.z
 		velocity.x = frente.x * velocidade_golpe
 		velocity.z = frente.z * velocidade_golpe
@@ -421,6 +437,18 @@ func _ataque_animado(delta: float, distance: float) -> void:
 		if i < 0:
 			return   # todos em cooldown (ou fora do alcance): espera, encarando o alvo
 		_iniciar_ataque(i)
+
+
+## Vira o corpo (em torno do Y) para `ponto`, no máximo `graus_por_s` graus por segundo.
+func _virar_para(ponto: Vector3, graus_por_s: float, delta: float) -> void:
+	var para := ponto - global_position
+	para.y = 0.0
+	if para.length() < 0.1:
+		return
+	var frente := -global_basis.z
+	frente.y = 0.0
+	var passo := deg_to_rad(graus_por_s) * delta
+	rotate_y(clampf(frente.signed_angle_to(para, Vector3.UP), -passo, passo))
 
 
 func _iniciar_ataque(i: int) -> void:
@@ -514,10 +542,99 @@ func _alvo_no_alcance() -> bool:
 		and global_position.distance_to(target.global_position) <= attack_radius * 1.3
 
 
-## Faixa de método: começo do preparo do golpe. Só ataques ardilosos acendem o brilho laranja.
+## Faixa de método: começo do preparo do golpe. Só ataques ardilosos acendem o brilho vermelho e a caveira.
 func ataque_aviso() -> void:
 	if _golpe_atual >= 0 and _ataque_atual.ardiloso:
 		_iniciar_aviso()
+		_mostrar_caveira()
+
+
+## Caveira (pixel art, gerada por código) sobre a cabeça durante um ataque ardiloso: só dá para esquivar.
+## Aparece com um "pop" de escala e some no fim do ataque (_physics_process).
+const CAVEIRA := [
+	"....XXXXX....",
+	"..XXXXXXXXX..",
+	".XXXXXXXXXXX.",
+	".XXXXXXXXXXX.",
+	"XXXXXXXXXXXXX",
+	"XXoooXXXoooXX",
+	"XXoooXXXoooXX",
+	"XXoooXXXoooXX",
+	".XXXXXoXXXXX.",
+	"..XXXoooXXX..",
+	"...XXXXXXX...",
+	"...XoXoXoX...",
+	"...XXXXXXX...",
+]
+var _icone_ardiloso: MeshInstance3D
+var _tween_caveira: Tween
+
+
+## Altura do centro da caveira: travado neste inimigo, acima da barra de vida flutuante (a base da barra fica em
+## altura_barra_vida; caveira 0,42 m, base ~13 cm acima); sem trava (sem barra), logo acima da cabeça.
+func _altura_caveira() -> float:
+	var travado: bool = is_instance_valid(target) and target.get(&"alvo_travado") == self
+	return altura_barra_vida + (0.34 if travado else -0.2)
+
+
+func _mostrar_caveira() -> void:
+	if _icone_ardiloso == null:
+		_icone_ardiloso = _criar_caveira()
+		add_child(_icone_ardiloso)
+	_icone_ardiloso.visible = true
+	_icone_ardiloso.scale = Vector3.ONE * 0.3
+	if _tween_caveira:
+		_tween_caveira.kill()
+	_tween_caveira = create_tween()
+	_tween_caveira.tween_property(_icone_ardiloso, ^"scale", Vector3.ONE * 1.3, 0.1)
+	_tween_caveira.tween_property(_icone_ardiloso, ^"scale", Vector3.ONE, 0.12)
+	if som_ardiloso:
+		SomEfeito.tocar(self, _icone_ardiloso.global_position, som_ardiloso, volume_ardiloso_db)
+
+
+func _criar_caveira() -> MeshInstance3D:
+	var osso := Color(0.95, 0.92, 0.84)
+	var furo := Color(0.25, 0.0, 0.0)
+	var contorno := Color(0.12, 0.0, 0.0)
+	var larg: int = CAVEIRA[0].length() + 2   # 1 px de contorno em volta
+	var alt: int = CAVEIRA.size() + 2
+	var img := Image.create(larg, alt, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	for y in CAVEIRA.size():
+		for x in CAVEIRA[y].length():
+			var c: String = CAVEIRA[y][x]
+			if c != ".":
+				img.set_pixel(x + 1, y + 1, osso if c == "X" else furo)
+	# contorno escuro: pixel vazio encostado (8 vizinhos) num pixel cheio
+	var cheia := img.duplicate() as Image
+	for y in alt:
+		for x in larg:
+			if cheia.get_pixel(x, y).a > 0.0:
+				continue
+			for dy in [-1, 0, 1]:
+				for dx in [-1, 0, 1]:
+					var vx: int = x + dx
+					var vy: int = y + dy
+					if vx >= 0 and vy >= 0 and vx < larg and vy < alt and cheia.get_pixel(vx, vy).a > 0.0:
+						img.set_pixel(x, y, contorno)
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	material.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	material.no_depth_test = true
+	material.albedo_texture = ImageTexture.create_from_image(img)
+	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	material.render_priority = 10
+	var quad := QuadMesh.new()
+	quad.size = Vector2(larg, alt) * 0.028   # ~0,42 m (era 0,035, reduzida 20% a pedido do Carlos)
+	var icone := MeshInstance3D.new()
+	icone.name = "IconeArdiloso"
+	icone.mesh = quad
+	icone.material_override = material
+	icone.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	icone.position = Vector3.UP * _altura_caveira()
+	icone.visible = false
+	return icone
 
 
 ## Faixa de método: começa a janela de dano do golpe; liga a hitbox `nome` (ex.: "GarraDireita") com o dano
@@ -530,12 +647,13 @@ func golpe_ativar(nome: StringName = &"", multiplicador: float = 1.0) -> void:
 	var hitbox: Hitbox = _hitboxes.get(nome)
 	tocar_swoosh(hitbox.global_position if hitbox else global_position + Vector3.UP * 1.2)
 	if hitbox:
+		hitbox.ardiloso = _ataque_atual.ardiloso
 		hitbox.ativar(dano)
 		return
 	_limpar_aviso()
 	if _alvo_no_alcance():
 		if target.has_method(&"receber_ataque"):
-			target.receber_ataque(dano, self)
+			target.receber_ataque(dano, self, _ataque_atual.ardiloso)
 		elif target.has_method(&"take_damage"):
 			target.take_damage(dano)
 
@@ -565,6 +683,7 @@ func _iniciar_flinch() -> void:
 		return
 	golpe_desativar()
 	velocidade_golpe = 0.0
+	rastreio = 0.0
 	_golpe_atual = -1
 	_ataque_atual = null
 	_estado_antes_flinch = current_state
@@ -591,6 +710,7 @@ func _on_animacao_terminou(nome: StringName) -> void:
 	if _golpe_atual >= 0 and nome == _ataque_atual.clipes[_golpe_atual]:
 		golpe_desativar()
 		velocidade_golpe = 0.0
+		rastreio = 0.0
 		_golpe_atual = -1
 		_ataque_atual = null
 

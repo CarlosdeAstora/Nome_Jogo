@@ -12,6 +12,8 @@ signal acertou(alvo: Node)
 @export var dono: Node
 
 var dano: int = 0
+## Golpe ardiloso: a hurtbox repassa ao dono, que não aceita deflect nem bloqueio (só esquiva).
+var ardiloso := false
 var _atingidos: Array[Hurtbox] = []
 
 

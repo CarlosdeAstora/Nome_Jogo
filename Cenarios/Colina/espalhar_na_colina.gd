@@ -31,6 +31,9 @@ extends Node3D
 @export var altura_max: float = 1000.0
 ## Liga = a faixa livre da trilha atravessa o anel inteiro (dos dois lados do centro), não só a metade da frente.
 @export var trilha_inteira: bool = false
+## Retângulo no plano XZ GLOBAL (x, z, largura, profundidade) onde nada é posto (ex.: o cemitério cercado; o raio
+## acharia o telhado dos mausoléus como chão). Tamanho zero = desligado.
+@export var area_proibida: Rect2 = Rect2()
 
 
 func _ready() -> void:
@@ -63,6 +66,8 @@ func _ready() -> void:
 				and absf(p.cross(trilha)) < largura_trilha * 0.5:
 			continue
 		var de := to_global(Vector3(p.x, 200.0, p.y))
+		if area_proibida.has_area() and area_proibida.has_point(Vector2(de.x, de.z)):
+			continue
 		var consulta := PhysicsRayQueryParameters3D.create(de, de + Vector3.DOWN * 400.0, mascara_chao)
 		var acerto := espaco.intersect_ray(consulta)
 		if acerto.is_empty() or acerto.position.y < altura_min or acerto.position.y > altura_max:

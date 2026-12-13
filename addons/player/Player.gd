@@ -1035,12 +1035,16 @@ func _atualizar_maos_na_espada(delta: float) -> void:
 
 ## Quem desferiu o golpe que está sendo processado agora (recebe o dano de postura do deflect).
 var _atacante_atual: Node = null
+## Golpe ardiloso sendo processado agora: não aceita deflect nem bloqueio (só esquiva).
+var _golpe_ardiloso := false
 
 
-func receber_ataque(amount: int, atacante: Node) -> void:
+func receber_ataque(amount: int, atacante: Node, ardiloso: bool = false) -> void:
 	_atacante_atual = atacante
+	_golpe_ardiloso = ardiloso
 	take_damage(amount)
 	_atacante_atual = null
+	_golpe_ardiloso = false
 
 
 ## Golpe passou inteiro: gemido de dor e, se veio de um ataque (não do DamageCube), lâmina na carne.
@@ -1055,10 +1059,11 @@ func take_damage(amount: int) -> void:
 	if invulneravel or morto:
 		return
 	# #insira aqui: checar se o golpe veio pela frente (hoje o inimigo não informa a origem)
-	if _janela_deflect:
+	# Golpe ardiloso passa pela guarda: nem deflect nem bloqueio. #insira aqui o arquivo de áudio (guarda furada)
+	if _janela_deflect and not _golpe_ardiloso:
 		_deflect(amount)
 		return
-	if _guarda in [Guarda.DEFLECT, Guarda.GUARDA]:
+	if _guarda in [Guarda.DEFLECT, Guarda.GUARDA] and not _golpe_ardiloso:
 		_bloquear(amount)
 		return
 	super.take_damage(amount)

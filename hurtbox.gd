@@ -27,7 +27,7 @@ func receber_golpe(dano: int, hitbox: Hitbox) -> bool:
 		return true
 	# receber_ataque informa quem bateu (o Player usa no deflect, para dar dano de postura no atacante).
 	if dono.has_method(&"receber_ataque"):
-		dono.receber_ataque(dano, hitbox.dono)
+		dono.receber_ataque(dano, hitbox.dono, hitbox.ardiloso)
 	elif dono.has_method(&"take_damage"):
 		dono.take_damage(dano)
 	return true
