@@ -69,7 +69,9 @@ func _process(delta: float) -> void:
 	if _simbolo:
 		_simbolo.rotate_y(delta * 1.2)
 	_posicionar_olhos()
-	if _restante <= 0.0 or not is_instance_valid(conjurador):
+	# conjurador morto (já no clipe de morte, antes de sumir) também encerra
+	if _restante <= 0.0 or not is_instance_valid(conjurador) \
+			or (conjurador is Inimigo and conjurador.current_state == Inimigo.State.MORTO):
 		encerrar()
 
 

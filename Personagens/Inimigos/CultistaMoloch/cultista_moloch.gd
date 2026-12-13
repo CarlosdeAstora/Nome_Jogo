@@ -68,6 +68,14 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	super._physics_process(delta)
+	if current_state == State.MORTO:
+		# morto: o jato apaga e a mão esquerda larga o cabo (o machado cai com a direita)
+		if _cuspindo:
+			_cortar_som()
+			fogo_parar()
+		_mao_solta = true
+		_atualizar_mao(delta)
+		return
 	if _golpe_atual < 0 and (_cuspindo or _mao_solta):   # clipe interrompido (atordoado...) ou terminado
 		if _cuspindo or (_som and _som.playing):
 			_cortar_som()

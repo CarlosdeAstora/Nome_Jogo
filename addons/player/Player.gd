@@ -1698,7 +1698,7 @@ func _cancelar_oracao() -> void:
 		oracao_terminou.emit(false)
 
 
-## Volta à vida em `posicao` (respawn no altar): vida e stamina cheias, sem nenhuma ação pela metade.
+## Volta à vida em `posicao` (respawn no altar): vida, stamina e Fervor cheios, sem nenhuma ação pela metade.
 func reviver(posicao: Vector3, olhar_para: Vector3) -> void:
 	global_position = posicao
 	velocity = Vector3.ZERO
@@ -1714,8 +1714,9 @@ func reviver(posicao: Vector3, olhar_para: Vector3) -> void:
 		$Cavaleiro.global_rotation.y = atan2(olhar.x, olhar.z)   # o modelo olha para +Z (girado 180° na cena)
 		$CameraPivot.global_rotation.y = atan2(-olhar.x, -olhar.z)   # a câmera olha para −Z
 	anim_playback.start(&"Locomocao")
-	health_component.set_Health(health_component.max_health)   # morrer não devolve o Fervor (só o descanso)
+	health_component.set_Health(health_component.max_health)
 	stamina = max_stamina
+	fervor = fervor_max   # renasce com o Fervor cheio (13/12/2026, pedido do Carlos; antes era mantido)
 
 
 ## Descanso no altar: vida, stamina e Fervor cheios.

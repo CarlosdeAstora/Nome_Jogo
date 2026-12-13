@@ -15,6 +15,7 @@
 [ext_resource type="Script" path="res://ataque_inimigo.gd" id="13_ataque"]
 [ext_resource type="Script" path="res://hitbox.gd" id="14_hitbox"]
 [ext_resource type="Script" path="res://equilibrio_component.gd" id="15_equilibrio"]
+[ext_resource type="AnimationLibrary" path="res://Animations/Universal Animation Library[Standard]/Unreal-Godot/UAL1_Standard.glb" id="16_ual1"]
 
 [sub_resource type="Resource" id="Ataque_Paulada"]
 script = ExtResource("13_ataque")
@@ -76,6 +77,8 @@ anim_idle = &"idle_baphomet/Animation"
 anim_andar = &"andar_baphomet/Animation"
 anim_andar_velocidade = 1.107
 anim_flinch = &"golpes/flinch"
+anim_morte = &"UAL1/Death01"
+ragdoll = true
 ataques = Array[ExtResource("13_ataque")]([SubResource("Ataque_Paulada"), SubResource("Ataque_Bola"), SubResource("Ataque_Bencao")])
 altura_barra_vida = 2.45
 
@@ -123,6 +126,7 @@ root_node = NodePath("..")
 libraries/idle_baphomet = ExtResource("6_idle")
 libraries/andar_baphomet = ExtResource("7_andar")
 libraries/golpes = ExtResource("12_golpes")
+libraries/UAL1 = ExtResource("16_ual1")
 autoplay = &"idle_baphomet/Animation"
 
 [node name="NavigationAgent3D" type="NavigationAgent3D" parent="."]

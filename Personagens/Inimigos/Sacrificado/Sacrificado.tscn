@@ -1,4 +1,4 @@
-[gd_scene load_steps=15 format=3]
+[gd_scene load_steps=17 format=3]
 
 [ext_resource type="Script" path="res://inimigo.gd" id="1_script"]
 [ext_resource type="Script" path="res://health_component.gd" id="2_vida"]
@@ -11,6 +11,8 @@
 [ext_resource type="Script" path="res://hitbox.gd" id="9_hitbox"]
 [ext_resource type="AnimationLibrary" path="res://Animations/Universal Animation Library[Standard]/Unreal-Godot/UAL1_Standard.glb" id="10_ual1"]
 [ext_resource type="Script" path="res://equilibrio_component.gd" id="11_equilibrio"]
+[ext_resource type="AnimationLibrary" path="res://Personagens/Inimigos/Sacrificado/morte_sacrificado.tres" id="12_morte"]
+[ext_resource type="Material" path="res://Shaders/ps1_carne_corte.tres" id="13_carne"]
 
 [sub_resource type="Resource" id="Ataque_Garras"]
 script = ExtResource("8_ataque")
@@ -47,6 +49,12 @@ anim_idle = &"UAL2/Zombie_Idle"
 anim_andar = &"UAL2/Zombie_Walk_Fwd"
 anim_andar_velocidade = 1.365
 anim_flinch = &"UAL1/Hit_Chest"
+anim_morte = &"morte/cortado"
+malha_viva = NodePath("Modelo/Sacrificado_Rig/GeneralSkeleton/Sacrificado_Malha")
+malha_morte = NodePath("Modelo/Sacrificado_Rig/GeneralSkeleton/Sacrificado_Cortado")
+material_corte = ExtResource("13_carne")
+ragdoll = true
+ragdoll_soltos = PackedStringArray("Spine")
 ataques = Array[ExtResource("8_ataque")]([SubResource("Ataque_Garras")])
 altura_barra_vida = 2.6
 
@@ -94,6 +102,7 @@ root_node = NodePath("..")
 libraries/UAL1 = ExtResource("10_ual1")
 libraries/UAL2 = ExtResource("5_ual2")
 libraries/golpes = ExtResource("7_golpes")
+libraries/morte = ExtResource("12_morte")
 
 [node name="NavigationAgent3D" type="NavigationAgent3D" parent="."]
 

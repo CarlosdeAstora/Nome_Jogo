@@ -1,0 +1,10 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://Shaders/ps1.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://Personagens/Inimigos/Sacrificado/sacrificado_sacrificado_atlas_512.png" id="2_tex"]
+
+[resource]
+resource_name = "PS1_CarneCorte"
+shader = ExtResource("1_shader")
+shader_parameter/textura = ExtResource("2_tex")
+shader_parameter/cor = Color(0.62, 0.1, 0.07, 1)

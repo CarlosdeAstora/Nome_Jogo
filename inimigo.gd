@@ -2,7 +2,7 @@
 class_name Inimigo
 extends Personagem
 
-enum State { IDLE, CHASING, ATTACKING, RETURNING, ATORDOADO, FLINCH }
+enum State { IDLE, CHASING, ATTACKING, RETURNING, ATORDOADO, FLINCH, MORTO }
 
 @export_group("IA")
 @export var detection_radius: float = 8.0
@@ -52,6 +52,31 @@ enum State { IDLE, CHASING, ATTACKING, RETURNING, ATORDOADO, FLINCH }
 @export var postura_por_deflect: float = 2.0
 ## Segundos atordoado depois de ter a postura quebrada.
 @export var duracao_atordoado: float = 3.0
+## Som ao quebrar a postura ("stance break" do Carlos, 1,0 s), tocado no corpo do inimigo.
+@export var som_postura_quebrada: AudioStream = preload("res://Audio/SFX/quebra_postura.mp3")
+@export var volume_postura_quebrada_db: float = 0.0
+
+@export_group("Morte")
+## Clipe da morte (sem loop). Vazio = some na hora, como antes (o Clérigo, chefe, tem a vitória da LutaChefe).
+@export var anim_morte: StringName
+## Segundos queimando depois do clipe (QueimaMorte); 0 = some no fim do clipe, sem fogo.
+@export var tempo_queima: float = 3.0
+## Som do corpo pegando fogo ("fire death" do Carlos, 2,0 s), no começo da queima.
+@export var som_queima: AudioStream = preload("res://Audio/SFX/fogo_morte.mp3")
+@export var volume_queima_db: float = 0.0
+## Malha trocada na morte (ex.: a do Sacrificado cortado ao meio): a `malha_viva` some e esta aparece, com os
+## mesmos materiais; a superfície 1 dela (as tampas do corte) usa `material_corte`.
+@export var malha_viva: NodePath
+@export var malha_morte: NodePath
+@export var material_corte: Material
+## Corpo mole (Ragdoll, ragdoll.gd) em vez do clipe de morte; queima depois de `ragdoll_espera` s.
+@export var ragdoll: bool = false
+## Ossos sem junta no ragdoll (ex.: "Spine" = cortado ao meio, as metades caem separadas).
+@export var ragdoll_soltos: PackedStringArray = []
+@export var ragdoll_espera: float = 2.5
+## Empurrão (impulso, kg·m/s por peça) para longe de quem matou, nas peças da metade de cima e de baixo.
+@export var ragdoll_empurrao_cima: float = 1.6
+@export var ragdoll_empurrao_baixo: float = 0.4
 
 var current_state: State = State.IDLE
 ## true enquanto o Player executa o crítico neste inimigo: o atordoamento não acaba sozinho e ele fica parado.
@@ -84,6 +109,8 @@ var rastreio: float = 0.0
 ## e bolas de fogo) e o que recebe (golpes e crítico). 1 = sem buff.
 var multiplicador_dano_causado: float = 1.0
 var multiplicador_dano_recebido: float = 1.0
+## Quem deu o último golpe (direção do empurrão do ragdoll).
+var _ultimo_atacante: Node3D = null
 
 @onready var detection_area: Area3D = $Area3D
 @onready var nav_agent: NavigationAgent3D = $NavigationAgent3D
@@ -115,9 +142,19 @@ func _ready() -> void:
 		for clipe in [anim_idle, anim_andar]:
 			if anim_player.has_animation(clipe):
 				anim_player.get_animation(clipe).loop_mode = Animation.LOOP_LINEAR
+		if anim_player.has_animation(anim_morte):
+			anim_player.get_animation(anim_morte).loop_mode = Animation.LOOP_NONE
+	var morta := get_node_or_null(malha_morte) as MeshInstance3D
+	if morta:
+		morta.visible = false
 
 func _physics_process(delta: float) -> void:
 	apply_gravity(delta)
+	if current_state == State.MORTO:
+		velocity.x = move_toward(velocity.x, 0, deceleration * delta)
+		velocity.z = move_toward(velocity.z, 0, deceleration * delta)
+		move_and_slide()
+		return
 
 	if not _spawn_captured:
 		_spawn_position = global_position
@@ -277,6 +314,8 @@ func _procurar_alvo() -> void:
 		return
 
 func _on_body_entered(body: Node3D) -> void:
+	if current_state == State.MORTO:
+		return
 	if body.is_in_group("player"):
 		target = body
 		if current_state == State.ATORDOADO:
@@ -303,6 +342,8 @@ func _move_along_path(speed: float) -> void:
 		look_at(Vector3(next_path_position.x, global_position.y, next_path_position.z))
 
 func _on_body_exited(body: Node3D) -> void:
+	if current_state == State.MORTO:
+		return
 	if body == target:
 		target = null
 		if current_state == State.ATORDOADO:
@@ -313,8 +354,126 @@ func _on_body_exited(body: Node3D) -> void:
 			return
 		current_state = State.RETURNING   # antes ia pra IDLE — agora tenta voltar ao spawn de verdade
 
+func receber_ataque(amount: int, atacante: Node, ardiloso: bool = false) -> void:
+	if atacante is Node3D:
+		_ultimo_atacante = atacante
+	super.receber_ataque(amount, atacante, ardiloso)
+
+
 func _on_died() -> void:
-	die()
+	var tem_clipe := anim_player != null and anim_morte != &"" and anim_player.has_animation(anim_morte)
+	if not tem_clipe and not ragdoll:
+		die()
+		return
+	_morrer_animado()
+
+
+## Morte com clipe: para tudo, sai do combate (sem colisão com o Player, fora do lock-on e da bênção), troca a malha
+## se houver uma de morte, toca o clipe; no fim dele o corpo pega fogo e some (_on_animacao_terminou → QueimaMorte).
+func _morrer_animado() -> void:
+	golpe_desativar()
+	velocidade_golpe = 0.0
+	rastreio = 0.0
+	_golpe_atual = -1
+	_ataque_atual = null
+	_em_critico = false
+	target = null
+	current_state = State.MORTO
+	if _icone_atordoado:
+		_icone_atordoado.visible = false
+	if _icone_ardiloso:
+		_icone_ardiloso.visible = false
+	remove_from_group(&"enemy")
+	# o corpo do inimigo deixa de colidir com tudo (o Player passa por cima); a raiz fica parada onde morreu
+	collision_layer = 0
+	collision_mask = 0
+	has_gravity = false
+	velocity = Vector3.ZERO
+	var forma := get_node_or_null(^"CollisionShape3D") as CollisionShape3D
+	if forma:
+		forma.set_deferred(&"disabled", true)
+	var hurtbox := get_node_or_null(^"Hurtbox")
+	if hurtbox:
+		hurtbox.set(&"ativa", false)
+	detection_area.set_deferred(&"monitoring", false)
+	var viva := get_node_or_null(malha_viva) as MeshInstance3D
+	var morta := get_node_or_null(malha_morte) as MeshInstance3D
+	if viva and morta:
+		for s in morta.mesh.get_surface_count():
+			var m: Material = viva.get_surface_override_material(mini(s, viva.mesh.get_surface_count() - 1))
+			if s == 1 and material_corte:
+				m = material_corte
+			morta.set_surface_override_material(s, m)
+		viva.visible = false
+		morta.visible = true
+	# #insira aqui o arquivo de áudio (grito/queda da morte)
+	if ragdoll and _esqueleto():
+		_iniciar_ragdoll()
+		return
+	anim_player.speed_scale = 1.0
+	anim_player.play(anim_morte, 0.15)
+
+
+## Corpo mole: as peças caem pela física, empurradas para longe de quem matou; sangue no corte; depois queima.
+func _iniciar_ragdoll() -> void:
+	if anim_player:
+		anim_player.pause()   # os ossos sem peça física (pescoço, mãos, ombros) ficam na pose da morte
+	var sim := Ragdoll.criar(_esqueleto(), ragdoll_soltos)
+	var longe := global_basis.z   # sem atacante: para trás (a frente é −Z)
+	if is_instance_valid(_ultimo_atacante):
+		longe = global_position - _ultimo_atacante.global_position
+	longe.y = 0.0
+	longe = longe.normalized() if longe.length() > 0.01 else global_basis.z
+	var cima := (longe + Vector3.UP * 0.6) * ragdoll_empurrao_cima
+	var baixo := longe * ragdoll_empurrao_baixo
+	var impulsos := {}
+	for osso in ["Spine", "Chest", "UpperChest", "Head", "LeftUpperArm", "RightUpperArm", "LeftLowerArm",
+			"RightLowerArm"]:
+		impulsos[osso] = cima
+	for osso in ["Hips", "LeftUpperLeg", "RightUpperLeg"]:
+		impulsos[osso] = baixo
+	Ragdoll.empurrar(sim, impulsos)
+	var tw := create_tween()
+	if not ragdoll_soltos.is_empty():   # corpo partido: sangue no corte
+		jorrar_sangue(&"Spine")
+		jorrar_sangue(&"Hips")
+		tw.tween_interval(0.35)
+		tw.tween_callback(jorrar_sangue.bind(&"Spine", false))
+		tw.tween_interval(maxf(ragdoll_espera - 0.35, 0.0))
+	else:
+		tw.tween_interval(ragdoll_espera)
+	tw.tween_callback(_queimar)
+
+
+## Faixa de método dos clipes de morte: jato de sangue no osso (ex.: no corte do Sacrificado).
+func jorrar_sangue(osso: StringName, para_cima: bool = true) -> void:
+	var esq := _esqueleto()
+	if esq == null:
+		return
+	var i := esq.find_bone(osso)
+	if i < 0:
+		return
+	var p := esq.global_transform * esq.get_bone_global_pose(i).origin
+	# no ragdoll a pose lida fora do simulador é a da animação parada: vale a peça física do osso
+	var fisico := esq.get_node_or_null(NodePath("Ragdoll/Fisico_" + String(osso))) as Node3D
+	if fisico:
+		p = fisico.global_position
+	var dir := Vector3.UP if para_cima else -global_basis.z + Vector3.UP * 0.5
+	Faiscas.emitir(self, p, dir, Faiscas.SANGUE)
+
+
+func _esqueleto() -> Skeleton3D:
+	var modelo := get_node_or_null(^"Modelo")
+	return modelo.find_child("GeneralSkeleton", true, false) as Skeleton3D if modelo else null
+
+
+func _queimar() -> void:
+	if tempo_queima <= 0.0:
+		queue_free()
+		return
+	var q := QueimaMorte.queimar(self, _esqueleto(), tempo_queima)
+	if som_queima:
+		SomEfeito.tocar(self, q.centro(), som_queima, volume_queima_db)
 
 
 ## Ao levar dano: pisca branco por um instante, para o golpe ficar visível.
@@ -348,6 +507,8 @@ func sofrer_deflect(dano: float) -> void:
 # --- Postura / atordoamento -------------------------------------------------
 
 func _on_postura_quebrada() -> void:
+	if current_state == State.MORTO:
+		return
 	print("%s: postura quebrada!" % name)
 	_limpar_aviso()
 	if current_state == State.FLINCH:
@@ -360,7 +521,9 @@ func _on_postura_quebrada() -> void:
 	current_state = State.ATORDOADO
 	_atordoado_restante = duracao_atordoado
 	_icone_atordoado.visible = true
-	# #insira aqui: animação de atordoado e som de postura quebrada
+	if som_postura_quebrada:
+		SomEfeito.tocar(self, global_position + Vector3.UP * 1.5, som_postura_quebrada, volume_postura_quebrada_db)
+	# #insira aqui: animação de atordoado
 
 
 # --- Crítico (o Player executa num inimigo atordoado) -------------------------------------------------------------
@@ -385,6 +548,8 @@ func critico_perfurado(atacante: Node) -> void:
 ## A lâmina foi arrancada: o dano do crítico (sem postura nem flinch) e o fim do atordoamento.
 func sofrer_critico(dano: int, atacante: Node) -> void:
 	_em_critico = false
+	if atacante is Node3D:
+		_ultimo_atacante = atacante
 	print("%s: golpe crítico! (%d)" % [name, dano])
 	tocar_corte(atacante)
 	_piscar()
@@ -399,6 +564,8 @@ func cancelar_critico() -> void:
 
 
 func _fim_atordoado() -> void:
+	if current_state == State.MORTO:
+		return
 	postura.zerar()
 	_icone_atordoado.visible = false
 	_attack_timer = attack_cooldown
@@ -706,6 +873,8 @@ func ataque_emendar() -> void:
 
 ## Equilíbrio zerou: interrompe o golpe (hitbox, bote, emenda) e toca o flinch, que não pode ser cancelado.
 func _iniciar_flinch() -> void:
+	if current_state == State.MORTO:
+		return
 	if anim_player == null or not anim_player.has_animation(anim_flinch):
 		equilibrio.restaurar()   # sem clipe de flinch: não há o que tocar
 		return
@@ -732,6 +901,10 @@ func _fim_flinch() -> void:
 
 
 func _on_animacao_terminou(nome: StringName) -> void:
+	if current_state == State.MORTO:
+		if nome == anim_morte and not has_node(^"QueimaMorte"):
+			_queimar()
+		return
 	if current_state == State.FLINCH and nome == anim_flinch:
 		_fim_flinch()
 		return
