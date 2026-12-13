@@ -125,6 +125,8 @@ func _physics_process(delta: float) -> void:
 
 	if current_state == State.CHASING or current_state == State.ATTACKING:
 		_punir_cura()
+	if current_state == State.IDLE or current_state == State.RETURNING:
+		_procurar_alvo()
 	match current_state:
 		State.IDLE:
 			velocity.x = move_toward(velocity.x, 0, deceleration * delta)
@@ -241,15 +243,38 @@ func _try_attack(delta: float) -> void:
 		_iniciar_aviso()
 
 func _return_to_spawn(delta: float) -> void:
-	var distance := global_position.distance_to(_spawn_position)
-	if distance <= 0.5:
+	# Distância só no plano: o spawn é gravado no 1º quadro (às vezes ainda caindo) e a NavMesh fica um pouco acima
+	# do chão; medida em 3D ela nunca ficava abaixo de 0,5 e o inimigo travava em RETURNING (IA "desligada").
+	var distance := Vector2(global_position.x - _spawn_position.x, global_position.z - _spawn_position.z).length()
+	# Só reatribui o destino quando muda (reatribuir zera o "caminho terminado"). Caminho terminado = chegou o mais
+	# perto que a NavMesh deixa (o spawn pode ficar fora dela, a mais de 0,5 m).
+	var novo_destino := not nav_agent.target_position.is_equal_approx(_spawn_position)
+	if distance <= 0.5 or (not novo_destino and nav_agent.is_navigation_finished()):
 		velocity.x = 0
 		velocity.z = 0
 		current_state = State.IDLE
 		return
 
-	nav_agent.target_position = _spawn_position
+	if novo_destino:
+		nav_agent.target_position = _spawn_position
 	_move_along_path(chase_speed)
+
+
+## Em IDLE/RETURNING sem alvo, procura o Player dentro da área de detecção. O body_entered só dispara quando ele
+## ENTRA na área: depois da leash (alvo zerado com o Player ainda dentro) o inimigo o ignorava até ele sair e voltar.
+## Só retoma se o Player estiver a menos de 90% da leash a partir do spawn (senão ficaria indo e voltando: persegue,
+## bate na leash, volta, fica em IDLE e persegue de novo).
+func _procurar_alvo() -> void:
+	if is_instance_valid(target):
+		return
+	for corpo in detection_area.get_overlapping_bodies():
+		if not corpo.is_in_group("player"):
+			continue
+		if corpo.global_position.distance_to(_spawn_position) > leash_range * 0.9:
+			return
+		target = corpo
+		current_state = State.CHASING
+		return
 
 func _on_body_entered(body: Node3D) -> void:
 	if body.is_in_group("player"):
@@ -264,8 +289,11 @@ func _on_body_entered(body: Node3D) -> void:
 
 func _move_along_path(speed: float) -> void:
 	if nav_agent.is_navigation_finished():
+		# Sem isso ficava com a última velocidade (empurrando parede/deslizando) com o caminho já terminado.
+		velocity.x = 0.0
+		velocity.z = 0.0
 		return
-	
+
 	var next_path_position := nav_agent.get_next_path_position()
 	var direction := (next_path_position - global_position).normalized()
 	velocity.x = direction.x * speed
