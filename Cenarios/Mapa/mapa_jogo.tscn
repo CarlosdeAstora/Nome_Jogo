@@ -29,8 +29,8 @@
 [ext_resource type="PackedScene" path="res://Cenarios/Cemiterio/CercaQuebrada.tscn" id="24_8fe3a"]
 [ext_resource type="Script" uid="uid://cedml68xi48nq" path="res://Cenarios/piso_poligono.gd" id="24_qmuu0"]
 [ext_resource type="Material" path="res://Cenarios/Cemiterio/materiais/ps1_cobblestone.tres" id="25_o6d57"]
-[ext_resource type="Material" path="res://Cenarios/Mapa/materiais/pedra_ponte_provisoria.tres" id="26_h16xj"]
 [ext_resource type="PackedScene" path="res://Cenarios/Cemiterio/Mausoleu.tscn" id="31_1gkam"]
+[ext_resource type="Material" path="res://Cenarios/Mapa/materiais/pedra_ponte_cobblestone.tres" id="31_dump2"]
 [ext_resource type="PackedScene" path="res://Personagens/Inimigos/CultistaBaphomet/CultistaBaphomet.tscn" id="32_mvl1v"]
 [ext_resource type="PackedScene" uid="uid://ckd00w14yyk8e" path="res://Cenarios/Cemiterio/modelos/props/lapide_media.glb" id="32_v25ua"]
 [ext_resource type="PackedScene" uid="uid://dqqxhuc3550bv" path="res://Cenarios/Cemiterio/modelos/props/lapide_grande.glb" id="33_mvl1v"]
@@ -46,6 +46,7 @@
 [ext_resource type="PackedScene" path="res://Personagens/Protagonista/Lampiao/Lampiao.tscn" id="42_mqvrq"]
 [ext_resource type="PackedScene" uid="uid://q5b4giy8ob3e" path="res://Cenarios/Cemiterio/modelos/props/ruina_parede.glb" id="43_6axka"]
 [ext_resource type="PackedScene" path="res://Cenarios/Cemiterio/MausoleuCaminhavel.tscn" id="43_shmiq"]
+[ext_resource type="PackedScene" path="res://Personagens/Protagonista/Lampiao/LampiaoChao.tscn" id="47_6axka"]
 
 [sub_resource type="ShaderMaterial" id="Mat_Ceu"]
 shader = ExtResource("1_ceu")
@@ -106,6 +107,12 @@ size = Vector3(9.6, 12, 16.6)
 
 [sub_resource type="BoxShape3D" id="Forma_Torre"]
 size = Vector3(4, 24, 4)
+
+[sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_6axka"]
+points = PackedVector3Array(-20.5, -0.2, 20.25, -20.5, 0, 20.25, -12.5, 4, 20.25, -12, 4, 20.25, -12, -0.2, 20.25, -20.5, -0.2, 24.25, -20.5, 0, 24.25, -12.5, 4, 24.25, -12, 4, 24.25, -12, -0.2, 24.25)
+
+[sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_tt8s8"]
+points = PackedVector3Array(20.5, -0.2, 20.25, 20.5, 0, 20.25, 12.5, 4, 20.25, 12, 4, 20.25, 12, -0.2, 20.25, 20.5, -0.2, 24.25, 20.5, 0, 24.25, 12.5, 4, 24.25, 12, 4, 24.25, 12, -0.2, 24.25)
 
 [node name="MapaJogo" type="Node3D" unique_id=795077367 groups=["navegavel"]]
 
@@ -468,39 +475,39 @@ use_collision = true
 [node name="Tabuleiro" type="CSGBox3D" parent="Cemiterio/Ponte" unique_id=1384534222]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.7, 22.25)
 size = Vector3(24, 0.6, 4)
-material = ExtResource("26_h16xj")
+material = ExtResource("31_dump2")
 
 [node name="ParapeitoNorte" type="CSGBox3D" parent="Cemiterio/Ponte" unique_id=1548763407]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.4, 20.4)
 size = Vector3(24, 0.8, 0.3)
-material = ExtResource("26_h16xj")
+material = ExtResource("31_dump2")
 
 [node name="ParapeitoSul" type="CSGBox3D" parent="Cemiterio/Ponte" unique_id=970482389]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.4, 24.1)
 size = Vector3(24, 0.8, 0.3)
-material = ExtResource("26_h16xj")
+material = ExtResource("31_dump2")
 
 [node name="PilarO" type="CSGBox3D" parent="Cemiterio/Ponte" unique_id=230817935]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 1.65, 22.25)
 size = Vector3(1.2, 3.5, 3.6)
-material = ExtResource("26_h16xj")
+material = ExtResource("31_dump2")
 
 [node name="PilarL" type="CSGBox3D" parent="Cemiterio/Ponte" unique_id=330723434]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 1.65, 22.25)
 size = Vector3(1.2, 3.5, 3.6)
-material = ExtResource("26_h16xj")
+material = ExtResource("31_dump2")
 
-[node name="RampaO" type="CSGPolygon3D" parent="Cemiterio/Ponte" unique_id=110551413]
+[node name="EscadaO" type="CSGPolygon3D" parent="Cemiterio/Ponte" unique_id=110551413]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 24.25)
-polygon = PackedVector2Array(-20, -0.2, -12, -0.2, -12, 4, -20, 0)
+polygon = PackedVector2Array(-20, -0.2, -12, -0.2, -12, 4, -12.5, 4, -12.5, 3.75, -13, 3.75, -13, 3.5, -13.5, 3.5, -13.5, 3.25, -14, 3.25, -14, 3, -14.5, 3, -14.5, 2.75, -15, 2.75, -15, 2.5, -15.5, 2.5, -15.5, 2.25, -16, 2.25, -16, 2, -16.5, 2, -16.5, 1.75, -17, 1.75, -17, 1.5, -17.5, 1.5, -17.5, 1.25, -18, 1.25, -18, 1, -18.5, 1, -18.5, 0.75, -19, 0.75, -19, 0.5, -19.5, 0.5, -19.5, 0.25, -20, 0.25)
 depth = 4.0
-material = ExtResource("26_h16xj")
+material = ExtResource("31_dump2")
 
-[node name="RampaL" type="CSGPolygon3D" parent="Cemiterio/Ponte" unique_id=592000413]
+[node name="EscadaL" type="CSGPolygon3D" parent="Cemiterio/Ponte" unique_id=592000413]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 24.25)
-polygon = PackedVector2Array(12, -0.2, 20, -0.2, 20, 0, 12, 4)
+polygon = PackedVector2Array(20, 0.25, 19.5, 0.25, 19.5, 0.5, 19, 0.5, 19, 0.75, 18.5, 0.75, 18.5, 1, 18, 1, 18, 1.25, 17.5, 1.25, 17.5, 1.5, 17, 1.5, 17, 1.75, 16.5, 1.75, 16.5, 2, 16, 2, 16, 2.25, 15.5, 2.25, 15.5, 2.5, 15, 2.5, 15, 2.75, 14.5, 2.75, 14.5, 3, 14, 3, 14, 3.25, 13.5, 3.25, 13.5, 3.5, 13, 3.5, 13, 3.75, 12.5, 3.75, 12.5, 4, 12, 4, 12, -0.2, 20, -0.2)
 depth = 4.0
-material = ExtResource("26_h16xj")
+material = ExtResource("31_dump2")
 
 [node name="Inimigos" type="Node3D" parent="Cemiterio" unique_id=936762698]
 
@@ -522,15 +529,23 @@ transform = Transform3D(0.0126305595, 0, 0.99992025, 0, 1, 0, -0.99992025, 0, 0.
 [node name="Sacrificado3" parent="Cemiterio/Inimigos" unique_id=1331055172 instance=ExtResource("41_1gkam")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -34.966988, 4.7683716e-06, -2.675939)
 
+[node name="PonteRampasInvisiveis" type="StaticBody3D" parent="Cemiterio" unique_id=1649324195]
+
+[node name="RampaO" type="CollisionShape3D" parent="Cemiterio/PonteRampasInvisiveis" unique_id=1724157448]
+shape = SubResource("ConvexPolygonShape3D_6axka")
+
+[node name="RampaL" type="CollisionShape3D" parent="Cemiterio/PonteRampasInvisiveis" unique_id=300632417]
+shape = SubResource("ConvexPolygonShape3D_tt8s8")
+
 [node name="Player" parent="." unique_id=1413760114 groups=["player"] instance=ExtResource("12_player")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22.039238, 0.61340904, 0.88409424)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.2569962, 0.61340904, -35.305214)
 run_speed = 1.8
 sprint_drain = 20.0
 cura_fracao = 0.5
 luz_intensidade = 3.0
 
 [node name="Mausoleu" parent="." unique_id=344665101 instance=ExtResource("31_1gkam")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.03825, 0.6629715, -34.17153)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.03825, -0.012510061, -34.17153)
 
 [node name="Mausoleu2" parent="." unique_id=1742806209 instance=ExtResource("31_1gkam")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.472406, -0.034212112, -33.833836)
@@ -817,9 +832,6 @@ transform = Transform3D(0.040029395, 0, 0.9991985, 0, 1, 0, -0.9991985, 0, 0.040
 [node name="MausoleuCaminhavel15" parent="." unique_id=292666611 instance=ExtResource("43_shmiq")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.057223, 7.6293945e-06, 29.228975)
 
-[node name="Lampiao3" parent="." unique_id=1058390276 instance=ExtResource("42_mqvrq")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.72374, 0.31200382, 32.48609)
-
 [node name="MausoleuCaminhavel16" parent="." unique_id=927066448 instance=ExtResource("43_shmiq")]
 transform = Transform3D(-0.99991703, 0, 0.01288012, 0, 1, 0, -0.01288012, 0, -0.99991703, -14.3624935, 3.8146973e-06, -19.189363)
 
@@ -904,9 +916,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21.307732, 0.11102603, -18.37
 [node name="carvalho_d2" parent="." unique_id=61068187 instance=ExtResource("16_cd")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50.438297, 0.100003816, -28.239391)
 
-[node name="Sacrificado4" parent="." unique_id=974977071 instance=ExtResource("41_1gkam")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.07615948, 5.722046e-06, -21.373894)
-
 [node name="MausoleuCaminhavel26" parent="." unique_id=1175152596 instance=ExtResource("43_shmiq")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28.344772, 3.8146973e-06, 11.894043)
 
@@ -939,3 +948,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 42.57602, 3.8146973e-06, 35.8
 
 [node name="Sacrificado11" parent="." unique_id=1245459285 instance=ExtResource("41_1gkam")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50.58539, 0, 26.499704)
+
+[node name="LampiaoChao" parent="." unique_id=101309481 instance=ExtResource("47_6axka")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.520214, 0.026261568, 30.377268)

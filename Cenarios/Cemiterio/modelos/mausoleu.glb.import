@@ -41,6 +41,11 @@ materials/extract_format=0
 materials/extract_path=""
 _subresources={
 "materials": {
+"PedraLisaMausoleu": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://Cenarios/Cemiterio/materiais/ps1_pedra_lisa_mausoleu.tres",
+"use_external/path": "res://Cenarios/Cemiterio/materiais/ps1_pedra_lisa_mausoleu.tres"
+},
 "PedraMausoleu": {
 "use_external/enabled": true,
 "use_external/fallback_path": "res://Cenarios/Cemiterio/materiais/ps1_pedra_mausoleu.tres",
@@ -50,6 +55,11 @@ _subresources={
 "use_external/enabled": true,
 "use_external/fallback_path": "res://Cenarios/Cemiterio/materiais/ps1_porta_mausoleu.tres",
 "use_external/path": "res://Cenarios/Cemiterio/materiais/ps1_porta_mausoleu.tres"
+},
+"TelhadoMausoleu": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://Cenarios/Cemiterio/materiais/ps1_telhado_mausoleu.tres",
+"use_external/path": "res://Cenarios/Cemiterio/materiais/ps1_telhado_mausoleu.tres"
 }
 }
 }

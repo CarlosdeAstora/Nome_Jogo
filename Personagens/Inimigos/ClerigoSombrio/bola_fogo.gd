@@ -6,6 +6,8 @@ class_name BolaFogo
 extends Hitbox
 
 const RAIO := 0.25
+const SOM_DISPARO := "res://Audio/SFX/bola_fogo.mp3"   # "efeito bola de fogo" do Carlos (2,0 s)
+const VOLUME_DISPARO_DB := 12.0
 ## Estouro ao acertar/bater (mesmo formato dos presets do Faiscas).
 const ESTOURO := {
 	"quantidade": 30, "duracao": 0.5, "velocidade": Vector2(1.5, 4.0), "abertura": 180.0,
@@ -32,7 +34,10 @@ static func lancar(referencia: Node, origem: Vector3, alvo: Vector3, valor: int,
 	raiz.add_child(b)
 	b.global_position = origem
 	b.ativar(valor)
-	# #insira aqui o arquivo de áudio (bola de fogo saindo / chiado em voo)
+	# som do disparo (do Carlos), no ponto de onde a bola sai; vale para toda bola (Clérigo e Cultista de Baphomet)
+	var som := load(SOM_DISPARO) as AudioStream
+	if som:
+		SomEfeito.tocar(raiz, origem, som, VOLUME_DISPARO_DB)
 	return b
 
 

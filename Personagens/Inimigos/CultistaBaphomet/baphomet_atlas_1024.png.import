@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://eiyfja3avaec"
-path="res://.godot/imported/baphomet_atlas_512.png-dab231c7d4fc7f6d068755a5d72f09a5.ctex"
+uid="uid://dtwe0a0k146ak"
+path="res://.godot/imported/baphomet_atlas_1024.png-0ada5dd398e3b3d2bee6daa659fd6753.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Personagens/Inimigos/CultistaBaphomet/baphomet_atlas_512.png"
-dest_files=["res://.godot/imported/baphomet_atlas_512.png-dab231c7d4fc7f6d068755a5d72f09a5.ctex"]
+source_file="res://Personagens/Inimigos/CultistaBaphomet/baphomet_atlas_1024.png"
+dest_files=["res://.godot/imported/baphomet_atlas_1024.png-0ada5dd398e3b3d2bee6daa659fd6753.ctex"]
 
 [params]
 

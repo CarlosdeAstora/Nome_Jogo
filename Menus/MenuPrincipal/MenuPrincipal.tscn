@@ -1,13 +1,13 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://k76ao7itoh17"]
 
-[ext_resource type="Script" path="res://Menus/MenuPrincipal/menu_principal.gd" id="1_script"]
-[ext_resource type="Texture2D" path="res://Menus/MenuPrincipal/titulo.png" id="2_titulo"]
-[ext_resource type="Texture2D" path="res://Menus/MenuPrincipal/cruz.png" id="3_cruz"]
-[ext_resource type="AudioStream" path="res://Audio/Musica/menu_principal.mp3" id="4_musica"]
-[ext_resource type="Theme" path="res://Menus/tema_menu.tres" id="5_tema"]
+[ext_resource type="Script" uid="uid://bdlvj47kx1xqh" path="res://Menus/MenuPrincipal/menu_principal.gd" id="1_script"]
+[ext_resource type="Texture2D" uid="uid://by5d0xshf7s5u" path="res://Menus/MenuPrincipal/titulo.png" id="2_titulo"]
+[ext_resource type="Texture2D" uid="uid://ei4wi63nwg26" path="res://Menus/MenuPrincipal/cruz.png" id="3_cruz"]
+[ext_resource type="AudioStream" uid="uid://bxx6v5i6yae7w" path="res://Audio/Musica/menu_principal.mp3" id="4_musica"]
+[ext_resource type="Theme" uid="uid://dxtgolsdg4bgm" path="res://Menus/tema_menu.tres" id="5_tema"]
 [ext_resource type="PackedScene" path="res://Menus/painel_controles.tscn" id="6_controles"]
 
-[node name="MenuPrincipal" type="Control"]
+[node name="MenuPrincipal" type="Control" unique_id=763951198]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -17,11 +17,11 @@ grow_vertical = 2
 theme = ExtResource("5_tema")
 script = ExtResource("1_script")
 
-[node name="Musica" type="AudioStreamPlayer" parent="."]
+[node name="Musica" type="AudioStreamPlayer" parent="." unique_id=40718745]
 stream = ExtResource("4_musica")
 autoplay = true
 
-[node name="Fundo" type="ColorRect" parent="."]
+[node name="Fundo" type="ColorRect" parent="." unique_id=105885356]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -30,7 +30,7 @@ grow_horizontal = 2
 grow_vertical = 2
 color = Color(0, 0, 0, 1)
 
-[node name="Titulo" type="TextureRect" parent="."]
+[node name="Titulo" type="TextureRect" parent="." unique_id=139471152]
 layout_mode = 1
 anchors_preset = 5
 anchor_left = 0.5
@@ -43,7 +43,7 @@ grow_horizontal = 2
 texture = ExtResource("2_titulo")
 stretch_mode = 2
 
-[node name="Opcoes" type="VBoxContainer" parent="."]
+[node name="Opcoes" type="VBoxContainer" parent="." unique_id=57491341]
 layout_mode = 1
 anchors_preset = 5
 anchor_left = 0.5
@@ -55,25 +55,25 @@ offset_bottom = 383.0
 grow_horizontal = 2
 theme_override_constants/separation = 0
 
-[node name="Jogar" type="Button" parent="Opcoes"]
+[node name="Jogar" type="Button" parent="Opcoes" unique_id=961569894]
 custom_minimum_size = Vector2(0, 52)
 layout_mode = 2
 text = "Jogar"
 
-[node name="Controles" type="Button" parent="Opcoes"]
+[node name="Controles" type="Button" parent="Opcoes" unique_id=1798880044]
 custom_minimum_size = Vector2(0, 52)
 layout_mode = 2
 text = "Controles"
 
-[node name="Sair" type="Button" parent="Opcoes"]
+[node name="Sair" type="Button" parent="Opcoes" unique_id=42466437]
 custom_minimum_size = Vector2(0, 52)
 layout_mode = 2
 text = "Sair"
 
-[node name="PainelControles" parent="." instance=ExtResource("6_controles")]
+[node name="PainelControles" parent="." unique_id=1292724125 instance=ExtResource("6_controles")]
 layout_mode = 1
 
-[node name="Cruz" type="TextureRect" parent="."]
+[node name="Cruz" type="TextureRect" parent="." unique_id=1670061472]
 visible = false
 layout_mode = 0
 offset_right = 29.0

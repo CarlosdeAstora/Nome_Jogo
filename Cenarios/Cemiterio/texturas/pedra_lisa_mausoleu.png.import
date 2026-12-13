@@ -2,20 +2,17 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cgupx21m1maqw"
-path.s3tc="res://.godot/imported/cultista_baphomet_baphomet_atlas_512.png-e6f5ec0157c1bb6217e95d939bc815aa.s3tc.ctex"
+uid="uid://dh0pb2b6gb6c7"
+path.s3tc="res://.godot/imported/pedra_lisa_mausoleu.png-48130031d45a11d2823e75f3ea5c0fc1.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
 }
-generator_parameters={
-"md5": "ce1fe1d7ad641e41ca227ca61528ff55"
-}
 
 [deps]
 
-source_file="res://Personagens/Inimigos/CultistaBaphomet/cultista_baphomet_baphomet_atlas_512.png"
-dest_files=["res://.godot/imported/cultista_baphomet_baphomet_atlas_512.png-e6f5ec0157c1bb6217e95d939bc815aa.s3tc.ctex"]
+source_file="res://Cenarios/Cemiterio/texturas/pedra_lisa_mausoleu.png"
+dest_files=["res://.godot/imported/pedra_lisa_mausoleu.png-48130031d45a11d2823e75f3ea5c0fc1.s3tc.ctex"]
 
 [params]
 
